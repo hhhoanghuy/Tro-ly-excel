@@ -139,6 +139,23 @@ def test_dictation_only_creates_a_draft_nothing_written(bot, worker):
     assert cell(worker, "F12") is None
 
 
+def test_auto_write_puts_dictation_straight_into_the_selected_cell(bot, worker):
+    bot.cfg.auto_write = True
+    worker.submit(lambda c: c.goto("D12", sheet="DS")).result(timeout=30)
+    r = bot.handle_text("hoàn tác", "dictation")                          # giống lệnh vẫn chỉ là CHỮ được ghi
+    assert r.intent == "WRITE_PENDING" and cell(worker, "D12").lower() == "hoàn tác"
+    assert bot.pending is None and bot.awaiting is None
+
+
+def test_auto_write_still_asks_before_overwriting(bot, worker):
+    bot.cfg.auto_write = True
+    worker.submit(lambda c: c.goto("B2", sheet="DS")).result(timeout=30)
+    r = bot.handle_text("lê văn tám", "dictation")
+    assert r.kind == "confirm" and cell(worker, "B2") == "Nguyễn Văn An"
+    bot.handle_text("hủy", "command")
+    assert cell(worker, "B2") == "Nguyễn Văn An"
+
+
 # ---------------------------------------------------------------- tìm, đọc, điều hướng
 def test_find_selects_and_speaks_the_row(bot, worker):
     r = bot.handle_text("tìm trần thị thu trang", "command")

@@ -57,3 +57,19 @@
 - [ ] 3.10 Đối chiếu mờ họ tên với bảng Excel (D-014) trong luồng tìm kiếm; thử VieNeu Nano cho câu trả lời nhanh (D-017)
 
 Tiêu chí nghiệm thu Phase 1: có số đo thực tế trên máy này cho S1–S4, T1; chọn được cấu hình đạt mục tiêu ở BENCHMARK.md mục 3, hoặc có phân tích nguyên nhân và phương án thay thế được duyệt.
+
+## Camera + OCR + nhập liệu giọng nói (từ 2026-12-05)
+Giai đoạn 0 – ổn định nền: **đạt tạm** (người dùng báo âm thanh ổn 2026-12-05).
+- [x] Sửa `.gitignore`, viết lại `vea/reports/` (D-027); dựng môi trường, model, `requirements-tts.lock.txt`; 497 test đạt, 2 bỏ qua
+- [x] Thử micro, tai nghe, phím giữ-để-nói với giọng người thật: người dùng báo tạm ổn; ghi thẳng vào ô (auto_write) đã bật trên máy này. Chưa đo độ chính xác (3.9 vẫn mở)
+- [ ] `test_excel_attach`: bài gắn đạt 1 lần trên Excel 2019 32-bit, lần chạy lại không gắn được (Excel ở màn hình bắt đầu); phần hoàn tác chưa kiểm
+
+Giai đoạn 1 – OCR độc lập và so sánh: **đang làm**.
+- [x] `vea/ocr/` (kiểu dữ liệu, 3 bộ đọc, ảnh có hộp đánh số, CLI), `tests/test_ocr.py`
+- [x] Ảnh giả + đo sơ bộ (`bench.ocr_synth`, `bench.ocr_bench`) – BENCHMARK, D-028
+- [ ] 15 văn bản công khai trên mạng (người dùng giao tự thu thập): đã có bộ đo (`bench.ocr_web`), số tạm trong BENCHMARK; còn đo lại, thử `tessdata_best`
+- [ ] **Ảnh chụp bằng camera thật** → đo lại, chốt bộ đọc
+- [x] Mẫu mục lục thật đã xem (8 cột; "Loại" = cột Ghi chú) – file không đưa vào repo
+- [ ] Camera iPhone: `bench.camera_probe` đã có; máy hiện chỉ thấy camera ảo (PRISM, OBS)
+- [ ] (tùy kết quả ảnh thật) thử VietOCR cho lỗi dấu – cần torch, chờ duyệt
+Các giai đoạn 2–7: chưa bắt đầu.

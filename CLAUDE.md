@@ -34,6 +34,8 @@
 
 - Kho hồ sơ: `vea/archive/` (SQLite FTS5, `data/index.db` chứa nội dung hồ sơ thật – không đưa ra ngoài máy). File trong kho chỉ được đọc.
 
+- OCR: `vea/ocr/` (không import excel/ui/speech/ai), CLI `python -m vea.ocr.cli`; đo `bench.ocr_synth` → `bench.ocr_bench` (bộ lai chạy bằng `.venv_ocr`)
+
 - Mở rộng: `vea/ai/` (Claude API, tắt mặc định; key trong Credential Manager; không gọi API thật khi test), `vea/reports/` (chỉ tạo file mới), `vea/files/` (xem trước, không ghi đè, không xóa hẳn)
 
 ## Quy ước Phase 3 (đã gặp lỗi thật)

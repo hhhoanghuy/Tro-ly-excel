@@ -267,3 +267,38 @@ An toàn sau thay đổi: 779 đầu ra STT của câu chính tả → **0** th�
 ### GPMB trên dữ liệu thật (2026-12-04, D-025, chỉ đọc, file trong kho)
 
 142 ô hộ (2 file, không tính bản "DA LOC"): đọc → sửa số hiệu/số bản → đọc lại: **0/142 ô sai** (trước khi sửa bộ đọc: 2 167 dòng sai, do số nằm giữa nhãn và ngày bị coi là số hiệu). Mẫu hộ mới từ ô đầu: giữ 20 mục và số bản, bỏ số hiệu, diện tích, xứ đồng, "K172", "0". Tìm mục: "thông báo thu hồi", "quyết định thu hồi", "quyết định phê duyệt", "bàn giao", "căn cước", "họp gia đình", "tự kê khai", "giấy chứng nhận", "biên bản điều tra", "giấy xác nhận công an" đúng 142/142; "phương án kèm theo quyết định" 137 đúng + 5 hỏi lại; "dự thảo" 108 đúng + 34 hỏi lại (hộ có 2–4 mục dự thảo). Báo cáo kiểm tra kho thật: 33 hộ GPMB còn thiếu mục (bản được chọn của hồ sơ 01 là bản "DA LOC" đã điền gần đủ).
+
+### Máy i5-12400F, GTX 1060 3 GB (2026-12-05, giọng máy Quốc Tuấn, 105 câu đọc chính tả)
+Số đo mới trên máy khác, model tự chuyển lại bằng `bench.convert_stt`; không so trực tiếp từng con số với các mục trên.
+
+| Cấu hình | WER | Thực thể chữ | Độ trễ TB / max |
+|---|---:|---:|---:|
+| PhoWhisper-small int8 GPU, beam 5 | 1,89% | 94,12% | 0,69 / 1,19 s |
+| PhoWhisper-tiny int8 CPU (6 luồng), beam 1 | 2,48% | 90,76% | 0,67 / 1,40 s |
+| PhoWhisper-small int8 CPU, beam 5 | không xong trong 550 s | — | — |
+
+TTS (VieNeu, 4 luồng, sau khi nạp): tiếng đầu 0,39–0,51 s; câu 4,1 s tạo xong sau 3,7 s (nhanh hơn thời gian thực); nạp 9,9 s.
+Chưa đo: giọng người thật, micro thật.
+
+## OCR – đo sơ bộ trên ảnh GIẢ (2026-12-05, i5-12400F, chỉ CPU)
+
+64 ảnh sinh bằng `bench.ocr_synth` (8 nội dung × 8 biến thể: sạch, nghiêng, mờ, nhiễu, tối lệch, 720p, phối cảnh, JPEG nén mạnh), 4 trường mẫu mỗi ảnh. Chữ in Times, một mẫu trình bày: **không đại diện cho ảnh chụp thật** (không con dấu, chữ ký, nếp gấp, bóng tay, bản photo cũ).
+
+| Bộ đọc | Đúng nguyên văn trường | Đúng khi bỏ dấu | CER | Hộp phủ đáp án | p50 / p95 |
+|---|---:|---:|---:|---:|---|
+| Tesseract 5.4 `vie`, Sauvola | 78,9% | 93,4% | 1,39% | 86,0% | 0,53 / 0,78 s |
+| RapidOCR tìm vùng + Tesseract đọc | 79,7% | 89,1% | 1,16% | 94,8% | 3,1 / 5,7 s |
+| RapidOCR trọn bộ (đối chứng) | 34,0% | 55,1% | 8,16% | 94,8% | 3,4 / 4,8 s |
+
+- Mô hình đọc chữ của RapidOCR 3.10 thiếu chữ tiếng Việt: PP-OCRv6 small có 46/134, latin PP-OCRv5 mobile có 35/134 chữ có dấu → không thể xuất đúng dấu.
+- Tesseract, sửa trong lúc đo **trên chính bộ ảnh này** (không được báo như khả năng tổng quát): tách dòng ở khoảng trống rộng (đúng trường 68,0% → 76,6%), ngưỡng Sauvola (ảnh tối lệch 50% → 81%). Phóng ảnh 1,5× và 2× không cải thiện, chậm hơn.
+- Theo trường (Tesseract): ngày 93,8%, tiêu đề 92,2%, số hiệu 87,5%, tên cơ quan **42,2%** nguyên văn nhưng 95,3% khi bỏ dấu → lỗi chủ yếu ở dấu thanh chữ in hoa đậm.
+- Thời gian lai gồm một tiến trình Tesseract cho mỗi vùng chữ.
+- Chưa đo: ảnh thật, RAM, VietOCR, EasyOCR, PaddleOCR, tỷ lệ chấp nhận sai/từ chối (cần quy tắc trích trường).
+
+### Văn bản công khai (15 trang, 2026-12-05) – SỐ TẠM, chưa đo lại sau khi sửa cách chấm
+Nguồn và đáp án: `data/testset/ocr_web.json`; dựng ảnh: `bench.ocr_web` (75 ảnh: rõ + giả lập phối cảnh, mờ, tối, 720p). Trang số hóa, không phải ảnh camera.
+Tesseract (bản dữ liệu đi kèm bản cài): số hiệu 97,5%, ngày 75%, tác giả 22,7%, tiêu đề 6,7% đúng nguyên văn.
+- Tác giả bị thấp một phần do cách chấm trộn hai cột; `bench.ocr_bench` đã sửa (ghép theo cột) nhưng **chưa chạy lại**.
+- Lỗi quan sát được: sai dấu ("CHI LĂNG" → "CHI LẶNG" ở dòng có gạch chân, "ĐẤT" → "ĐÁT").
+- Chưa đo: `tessdata_best` (đặt `VEA_TESSDATA`), phóng ảnh.

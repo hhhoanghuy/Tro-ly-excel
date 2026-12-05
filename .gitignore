@@ -11,7 +11,8 @@ __pycache__/
 recordings/
 testdata/
 results/
-reports/
+# chỉ thư mục báo cáo đầu ra ở gốc; "reports/" không có "/" đầu sẽ bỏ luôn mã nguồn vea/reports/
+/reports/
 logs/
 data/*.db
 data/*.db-*
@@ -25,3 +26,5 @@ data/*.db-*
 settings.json
 bench_settings.json
 .env
+
+.venv_ocr/

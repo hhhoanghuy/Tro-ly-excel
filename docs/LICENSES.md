@@ -82,3 +82,23 @@ Xác minh: **meta** = metadata gói đã cài · **file** = file LICENSE/COPYING
 | Piper vi_VN-vivos-x_low | voice | dữ liệu CC BY-NC-SA 4.0 | web | **Loại** – phi thương mại |
 | Piper vi_VN-25hours_single-low | voice | dữ liệu Unknown | web | **Loại** – không rõ license |
 | VIVOS (tập kiểm thử công khai) | data | CC BY-NC-SA 4.0 | — | Chỉ dùng đánh giá nội bộ, không đưa vào sản phẩm |
+
+## Cập nhật 2026-12-05 (dựng máy mới)
+- `.venv_tts` nay khóa phiên bản ở `requirements-tts.lock.txt` (gradio 6.33.0, soxr 1.2.0 – LGPL như đã ghi).
+- torch, transformers: **chỉ** dùng trong venv tạm để chuyển model (`bench.convert_stt`), không đóng gói vào ứng dụng. License theo trang gốc (BSD-3-Clause, Apache-2.0) – chưa tự xác minh lại.
+- PhoWhisper small, tiny: tải lại từ `vinai/` và chuyển CT2 int8 trên máy này.
+
+### OCR (2026-12-05)
+| Thành phần | Loại | License | Nguồn đã đọc | Dùng ở đâu |
+|---|---|---|---|---|
+| Tesseract 5.4 | code | Apache-2.0 | `doc/LICENSE` trong bản cài | `vea/ocr` |
+| Dữ liệu `vie` của Tesseract | model | Apache-2.0 theo kho tessdata – **[CXM]**, chưa đọc nguồn của đúng file trên máy | — | `vea/ocr` |
+| Pillow 13.0.0 | code | MIT-CMU | metadata | `vea/ocr` |
+| opencv-python-headless 5.1.0.95 | code | Apache-2.0 (gói kèm thư viện bên thứ ba, chưa rà) | metadata | `bench.camera_probe` |
+| rapidocr 3.10.0 | code | Apache-2.0 | metadata, `licenses/LICENSE` | chỉ `.venv_ocr` (so sánh) |
+| Mô hình PP-OCR đi kèm RapidOCR | model | Apache-2.0, bản quyền Baidu/PaddleOCR | `licenses/MODEL_LICENSES.md` (đọc phần đầu) | chỉ so sánh |
+| shapely 2.2.0 / pyclipper 1.4.0 / omegaconf | code | BSD-3 / MIT / BSD | metadata | chỉ `.venv_ocr` |
+| tqdm / requests / PyYAML / colorlog / six / protobuf / flatbuffers | code | MPL-2.0+MIT / Apache-2.0 / MIT / MIT / MIT / BSD-3 / Apache-2.0 | metadata | chỉ `.venv_ocr` |
+| pypdfium2 5.15.2 | code | BSD-3-Clause, Apache-2.0 (kèm license thư viện phụ thuộc) | metadata | `bench.ocr_web` (`.venv_ocr`) |
+| Dữ liệu `vie` tessdata_best (12 MB, tùy chọn, không nằm trong Git) | model | Apache-2.0 theo kho tessdata_best – **[CXM]**, chưa đọc | github.com/tesseract-ocr/tessdata_best | thử nghiệm |
+| 15 văn bản trên cổng cơ quan nhà nước (không nằm trong Git, chỉ lưu URL và đáp án) | data | **[CXM]** | URL trong `data/testset/ocr_web.json` | chỉ đo nội bộ |

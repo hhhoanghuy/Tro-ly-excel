@@ -171,3 +171,15 @@ Giới hạn: chưa chạy trên file GPMB thật bằng giọng nói; câu "Bá
 - Thêm dạng câu hỏi: "ô này ghi gì", "ai/những ai chưa có …", "tôi có thể nói những gì"; "bỏ hết bộ lọc", "hiện lại tất cả", "dịch sang phải", "xuống thêm một dòng", "đọc cho tôi nghe dòng …", "tạm dừng lại", "hướng dẫn sử dụng".
 - Đo theo quy tắc trung thực: tập DEV 30 câu + TEST 30 câu viết trước khi sửa (`bench/cmd_text_eval.py`). Kết quả ở BENCHMARK.
 
+
+## D-027: Viết lại `vea/reports/` (2026-12-05, người dùng yêu cầu)
+- Bối cảnh: mã gốc chưa bao giờ vào Git vì `.gitignore` có dòng `reports/` (khớp cả package). Máy cũ không lấy lại được. Đã sửa thành `/reports/`.
+- Quyết định: viết mới theo các test và chỗ gọi hiện có; chỉ đọc chỉ mục kho, chỉ tạo file mới (mở chế độ `x`), mọi chuỗi ghi dạng chữ.
+- **Không phải bản gốc:** các số đo trên kho thật ở MO_RONG.md và D-024 thuộc bản cũ, chưa đo lại với bản này.
+- Giới hạn: chỉ mục không giữ dòng "Khuyết"/dòng chỉ có STT nên các số đó có thể bị báo "thiếu số thứ tự"; "Số ký hiệu lặp lại" nghĩa là trùng cả số ký hiệu và ngày trong một hồ sơ.
+
+## D-028: OCR – gói độc lập, so sánh trước khi chốt (2026-12-05)
+- `vea/ocr/` chỉ nhận ảnh và trả dòng + hộp + độ tin cậy; không import Excel, UI, giọng nói, AI (có test). Ảnh đưa cho Tesseract qua stdin, không ghi file tạm.
+- **Chưa chốt bộ đọc.** Ứng viên dẫn đầu tạm thời: Tesseract `vie` (nhanh, không thêm thư viện nặng). Loại mô hình đọc chữ của RapidOCR cho tiếng Việt (thiếu bộ ký tự); phần tìm vùng chữ của nó vẫn là ứng viên.
+- RapidOCR để ở môi trường riêng `.venv_ocr` (`requirements-ocr.lock.txt`); ứng dụng không phụ thuộc.
+- Chỉ chốt sau khi đo trên ảnh chụp thật bằng camera sẽ dùng.

@@ -5,6 +5,29 @@ Trợ lý văn thư điều khiển Microsoft Excel bằng giọng nói tiếng 
 ## Trạng thái
 Phase 1 – Research & Benchmark. Đã xong B0 (môi trường, công cụ ghi âm, bộ câu kiểm thử). Chưa có ứng dụng chính. Xem [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Dựng trên máy mới
+
+Cần Windows 10/11 x64, Excel, Python 3.12. Chạy trong PowerShell tại thư mục dự án; khoảng 4 GB đĩa sau khi xóa phần tạm. Card NVIDIA (đã thử GTX 1060 3 GB) giúp nhận diện nhanh hơn; không có thì tự dùng CPU.
+
+```powershell
+$env:PIP_CACHE_DIR = "$PWD\.cache\pip"
+# 1. Ứng dụng
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-bench.lock.txt
+# 2. Giọng đọc (venv riêng; model giọng tự tải ở lần chạy đầu)
+py -3.12 -m venv .venv_tts
+.\.venv_tts\Scripts\python.exe -m pip install -r requirements-tts.lock.txt
+# 3. Model nhận diện giọng nói: tải PhoWhisper của VinAI rồi chuyển đổi, dùng venv tạm
+py -3.12 -m venv .cache\venv-convert
+.\.cache\venv-convert\Scripts\python.exe -m pip install torch "transformers<5" ctranslate2==4.9.1
+.\.cache\venv-convert\Scripts\python.exe -m bench.convert_stt small tiny
+# 4. Kiểm tra
+.\.venv\Scripts\python.exe -m pytest
+```
+
+Xong có thể xóa `.cache\venv-convert`. Chạy ứng dụng: `.\.venv\Scripts\pythonw.exe -m vea.ui`.
+Micro: dùng loại cắm dây hoặc USB. Tai nghe Bluetooth ở chế độ đàm thoại (Hands-Free) bị ứng dụng bỏ qua vì chất lượng thu quá thấp.
+
 ## Môi trường benchmark
 
 Yêu cầu: Windows 10/11 x64, Python 3.12 (`py -3.12`).
@@ -143,4 +166,11 @@ data/lexicon/     từ điển văn thư dạng CSV, bổ sung được
 recordings/       bản ghi giọng nói (chỉ lưu cục bộ)
 models/           model STT/TTS (từ B1)
 docs/             tài liệu dự án
+```
+
+## Thử OCR (đang phát triển, chưa gắn vào ứng dụng)
+Cần Tesseract 5 có dữ liệu `vie`.
+```
+.\.venv\Scripts\python.exe -m vea.ocr.cli anh.jpg --out results\ocr\xem
+.\.venv\Scripts\python.exe -m bench.camera_probe --ocr
 ```

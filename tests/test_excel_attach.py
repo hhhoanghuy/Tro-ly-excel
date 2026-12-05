@@ -18,7 +18,9 @@ from vea.excel import ExcelController, ExcelNotRunning, UndoJournal
 from vea.excel.cli import main as cli_main
 from vea.excel.controller import find_running_excel
 
-EXCEL = Path(r"C:\Program Files\Microsoft Office\Root\Office16\EXCEL.EXE")
+_CANDIDATES = [Path(root, r"Microsoft Office\Root\Office16\EXCEL.EXE")             # Excel 64-bit, rồi 32-bit
+               for root in (r"C:\Program Files", r"C:\Program Files (x86)")]
+EXCEL = next((p for p in _CANDIDATES if p.exists()), _CANDIDATES[0])
 pytestmark = pytest.mark.skipif(os.environ.get("VEA_TEST_ATTACH") != "1" or not EXCEL.exists(),
                                 reason="đặt VEA_TEST_ATTACH=1 để mở Excel thật")
 
@@ -49,6 +51,7 @@ def real_excel():
     ws.Name = "DS"
     ws.Range("A1:C1").Value = ("Họ tên", "Phòng ban", "Ngày sinh")
     ws.Range("A2:C4").Value = (("Nguyễn Văn An", "Kế toán", 31118), ("Trần Thị Thu Trang", "Văn phòng", None), ("Lê Minh Dũng", "Kế toán", 29226))
+    ws.Columns("C").ColumnWidth = 14                      # cột hẹp làm Range.Text của ô ngày thành "########"
     ws.Range("A2").Select()
     yield app
     try:
