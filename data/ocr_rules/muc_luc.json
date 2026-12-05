@@ -1,0 +1,63 @@
+{
+  "name": "Mục lục hồ sơ (theo mẫu hồ sơ dự án: Số ký hiệu, Ngày, Tác giả, Trích yếu)",
+  "min_confidence": 0.8,
+  "phrases_files": ["cum_tu.txt"],
+  "learned_files": ["cum_tu_hoc.txt"],
+  "date_years": [1990, 2035],
+  "fields": [
+    {
+      "id": "so_ky_hieu",
+      "label": "Số, ký hiệu văn bản",
+      "strict": true,
+      "verify": true,
+      "rules": [
+        {"method": "regex", "zone": "number", "pattern": "S[ốôồổỗộoỐÔO6óòỏõọÓÒỎÕỌ]\\s*[:.;]?\\s*(\\d{1,5}[a-zđ]?(?:\\s*/\\s*\\d{4})?\\s*/\\s*[A-ZĐ][A-ZĐa-zđ]*(?:\\s*-\\s*[A-ZĐ][A-ZĐa-zđ0-9]*)*)"}
+      ]
+    },
+    {
+      "id": "ngay",
+      "label": "Ngày tháng văn bản",
+      "strict": true,
+      "verify": true,
+      "always_review": true,
+      "review_reason": "chữ số ngày hay bị đọc nhầm",
+      "rules": [
+        {"method": "date", "zone": "date"}
+      ]
+    },
+    {
+      "id": "tac_gia",
+      "label": "Tác giả văn bản",
+      "fix_marks": true,
+      "fix_case": true,
+      "rules": [
+        {"method": "agency", "zone": "agency"}
+      ]
+    },
+    {
+      "id": "trich_yeu",
+      "label": "Trích yếu nội dung văn bản",
+      "fix_marks": true,
+      "min_confidence": 0.9,
+      "always_review": true,
+      "rules": [
+        {"method": "title", "zone": "body"},
+        {"method": "official_letter", "zone": "under_number"}
+      ]
+    }
+  ],
+  "abbreviations": {
+    "ủy ban nhân dân": "UBND",
+    "uỷ ban nhân dân": "UBND",
+    "hội đồng nhân dân": "HĐND",
+    "quản lý dự án đầu tư xây dựng": "QLDA ĐTXD",
+    "trách nhiệm hữu hạn": "TNHH"
+  },
+  "unit_starts": ["sở", "phòng", "ban", "trung tâm", "chi cục", "văn phòng", "bộ phận", "hội đồng thẩm định"],
+  "document_types": [
+    "Quyết định", "Tờ trình", "Thông báo", "Báo cáo", "Kế hoạch", "Biên bản", "Hợp đồng", "Công văn",
+    "Nghị quyết", "Chỉ thị", "Giấy đề nghị", "Giấy tiếp nhận", "Giấy mời", "Phụ lục", "Bảng xác định", "Bảng tổng hợp", "Hồ sơ"
+  ],
+  "title_stops": ["căn cứ", "kính gửi", "chủ tịch", "giám đốc", "bộ trưởng", "ủy ban nhân dân", "uỷ ban nhân dân", "hội đồng nhân dân", "xét đề nghị", "xét tờ trình", "xét thấy", "xét đơn", "xét báo cáo của", "theo đề nghị", "địa điểm"],
+  "title_max_lines": 5
+}

@@ -72,4 +72,10 @@ Giai đoạn 1 – OCR độc lập và so sánh: **đang làm**.
 - [x] Mẫu mục lục thật đã xem (8 cột; "Loại" = cột Ghi chú) – file không đưa vào repo
 - [ ] Camera iPhone: `bench.camera_probe` đã có; máy hiện chỉ thấy camera ảo (PRISM, OBS)
 - [ ] (tùy kết quả ảnh thật) thử VietOCR cho lỗi dấu – cần torch, chờ duyệt
-Các giai đoạn 2–7: chưa bắt đầu.
+
+Giai đoạn 2 – bộ quy tắc: **đã cài (2026-12-05), chờ người dùng thử bằng camera**.
+- [x] `vea/rules/` + `data/ocr_rules/muc_luc.json`, CLI, `tests/test_rules.py`, đo trên bộ phát triển và bộ giữ lại
+- [x] `bench.camera_extract`: thử trực tiếp 3 khung, không ghi Excel
+- [ ] Người dùng thử với văn bản thật qua camera
+- [ ] Giới hạn còn lại: sai dấu ở trích yếu; văn bản không có quốc hiệu (hợp đồng, biên bản kiểu khác, hóa đơn) chưa có quy tắc
+Các giai đoạn 3–7: chưa bắt đầu.

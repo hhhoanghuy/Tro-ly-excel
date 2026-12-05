@@ -102,3 +102,8 @@ Xác minh: **meta** = metadata gói đã cài · **file** = file LICENSE/COPYING
 | pypdfium2 5.15.2 | code | BSD-3-Clause, Apache-2.0 (kèm license thư viện phụ thuộc) | metadata | `bench.ocr_web` (`.venv_ocr`) |
 | Dữ liệu `vie` tessdata_best (12 MB, tùy chọn, không nằm trong Git) | model | Apache-2.0 theo kho tessdata_best – **[CXM]**, chưa đọc | github.com/tesseract-ocr/tessdata_best | thử nghiệm |
 | 15 văn bản trên cổng cơ quan nhà nước (không nằm trong Git, chỉ lưu URL và đáp án) | data | **[CXM]** | URL trong `data/testset/ocr_web.json` | chỉ đo nội bộ |
+
+## Dữ liệu: văn bản hành chính công khai (2026-12-05)
+- PDF tải từ cổng cơ quan nhà nước, chỉ để đo và gom cụm từ; không đưa vào repo (`testdata/` bị loại).
+- Repo chứa: địa chỉ nguồn và đáp án (`data/testset/ocr_web*.json`), cụm 2–3 chữ phổ biến (`data/ocr_rules/cum_tu_hoc.txt`).
+- Theo Luật Sở hữu trí tuệ, văn bản hành chính không thuộc đối tượng bảo hộ quyền tác giả [CXM: chưa đọc lại điều luật gốc].

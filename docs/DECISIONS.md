@@ -183,3 +183,23 @@ Giới hạn: chưa chạy trên file GPMB thật bằng giọng nói; câu "Bá
 - **Chưa chốt bộ đọc.** Ứng viên dẫn đầu tạm thời: Tesseract `vie` (nhanh, không thêm thư viện nặng). Loại mô hình đọc chữ của RapidOCR cho tiếng Việt (thiếu bộ ký tự); phần tìm vùng chữ của nó vẫn là ứng viên.
 - RapidOCR để ở môi trường riêng `.venv_ocr` (`requirements-ocr.lock.txt`); ứng dụng không phụ thuộc.
 - Chỉ chốt sau khi đo trên ảnh chụp thật bằng camera sẽ dùng.
+
+## D-029: Rút trường bằng quy tắc, không đoán (2026-12-05)
+- `vea/rules/`: quy tắc trong `data/ocr_rules/muc_luc.json` (phương pháp: regex, từ khóa, ngày, cơ quan, trích yếu, công văn; thứ tự = ưu tiên). Chỉ phụ thuộc `vea.ocr`.
+- Vị trí tính theo quốc hiệu/tiêu ngữ, không theo tọa độ khung. Không thấy quốc hiệu → các trường đầu trang để trống (hợp đồng, hóa đơn… sẽ như vậy).
+- Ba trạng thái: đủ tin / cần xem / trống. Trích yếu và tên cơ quan tự viết hoa luôn là "cần xem".
+- Tên cơ quan chỉ sửa dấu theo bảng khi khóa bỏ dấu trùng khít và duy nhất; không bao giờ sửa chữ số.
+- Nhiều khung: số ký hiệu và ngày khác nhau giữa các khung → để trống, đưa phương án.
+- "Số lượng bản" và "Ghi chú" (loại) không lấy từ OCR: nhập bằng giọng ở giai đoạn 5.
+
+## D-030: Sửa dấu theo cụm từ, ngày luôn phải soát (2026-12-05)
+- `vea/rules/lexicon.py`: chỉ đổi dấu, cụm ≥ 2 chữ, khóa bỏ dấu trùng khít và từ điển có một cách viết; không đụng chữ số. Từ điển = `data/ocr_rules/cum_tu.txt` + cột Tác giả/Trích yếu của mục lục (`--known`). Giá trị đã sửa luôn "cần xem", bản OCR đọc nằm ở phương án khác.
+- Danh sách địa danh hiện chỉ có tỉnh (trước sáp nhập 2025) và quận huyện Hà Nội.
+- Viết hoa tên cơ quan theo mẫu của người dùng ("UBND Huyện …", "Thành phố", "Bộ Xây dựng").
+- Ngày: không bao giờ "đủ tin" (độ tin cậy OCR không phân biệt được chữ số đọc nhầm).
+- Quốc hiệu dính với tên cơ quan được tách trong `Layout` (không sửa cách đọc của Tesseract); riêng "từ" chỉ gồm nét gạch bị bỏ khi đọc TSV.
+
+## D-031: Cụm từ học từ văn bản công khai; đọc lại số/ngày (2026-12-05)
+- Không huấn luyện mô hình. `bench.build_lexicon` gom cụm 2–3 chữ từ lớp chữ PDF (≥ 3 văn bản, ≥ 2 trang nguồn) → `data/ocr_rules/cum_tu_hoc.txt`. Không đọc bộ chấm.
+- Cụm 2 chữ học được chỉ để nhận ra chữ đúng/nhập nhằng; cụm 3 chữ mới được thay. Danh sách soạn tay và mục lục của người dùng được thay như D-030.
+- `vea/rules/verify.py`: số ký hiệu và ngày được cắt riêng, phóng 2× đọc lại; hai lần khác nhau → để trống, đưa phương án; đọc lại không ra → "cần xem". Chấp nhận mất một số giá trị đúng để bớt giá trị sai.

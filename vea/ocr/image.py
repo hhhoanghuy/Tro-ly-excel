@@ -23,7 +23,7 @@ def _font(size: int):
     return ImageFont.load_default()
 
 
-def annotate(image: Image.Image, result: OcrResult) -> Image.Image:
+def annotate(image: Image.Image, result: OcrResult, labels: list[str] | None = None) -> Image.Image:
     """Bản sao của ảnh có hộp [1], [2]… theo thứ tự dòng. Ảnh gốc không đổi."""
     if image.size != (result.width, result.height):
         raise ValueError("Kết quả OCR không thuộc ảnh này (khác kích thước)")
@@ -35,7 +35,7 @@ def annotate(image: Image.Image, result: OcrResult) -> Image.Image:
     for n, line in enumerate(result.lines, 1):
         draw.line([*line.quad, line.quad[0]], fill=(220, 30, 30), width=width)
         left, top, *_ = bounds(line.quad)
-        label = f"[{n}]"
+        label = f"[{labels[n - 1] if labels else n}]"
         box = draw.textbbox((0, 0), label, font=font)
         w, h = box[2] - box[0], box[3] - box[1]
         x, y = max(0, left - w - 4 * width), max(0, top)

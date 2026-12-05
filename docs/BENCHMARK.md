@@ -302,3 +302,62 @@ Tesseract (bản dữ liệu đi kèm bản cài): số hiệu 97,5%, ngày 75%,
 - Tác giả bị thấp một phần do cách chấm trộn hai cột; `bench.ocr_bench` đã sửa (ghép theo cột) nhưng **chưa chạy lại**.
 - Lỗi quan sát được: sai dấu ("CHI LĂNG" → "CHI LẶNG" ở dòng có gạch chân, "ĐẤT" → "ĐÁT").
 - Chưa đo: `tessdata_best` (đặt `VEA_TESSDATA`), phóng ảnh.
+
+### Camera thật đầu tiên (2026-12-05): iPhone qua Iriun, quay màn hình hiển thị `w01.png`
+1920x1080, khoảng 22 khung/giây. Từng khung đơn, số đo giai thoại (1 văn bản), không phải thống kê.
+- Khung đủ phần đầu trang (độ nét 472), dữ liệu đi kèm bản cài: số hiệu và ngày đúng nguyên văn; tác giả sai dấu ("CHI LẶNG", 3% ký tự); tiêu đề sai dấu ("HÒI ĐÁT", 4%). Đọc 0,87 s.
+- Khung sau (đã xê dịch, ngày và tác giả không còn đọc được): dữ liệu đi kèm đọc số hiệu thành "1192" thay vì "2192" (sai chữ số, không có dấu hiệu); `tessdata_best` và phóng 2x đọc đúng. Sai dấu ở tiêu đề còn ở cả bốn cấu hình. Thời gian 0,74 / 1,49 / 1,73 / 2,46 s (nhanh 1x / chính xác 1x / nhanh 2x / chính xác 2x).
+- Hệ quả: không được ghi thẳng số hiệu từ một khung; cần đối chiếu nhiều khung và người dùng xác nhận.
+
+## Quy tắc rút trường (giai đoạn 2, 2026-12-05) – Tesseract, dữ liệu đi kèm bản cài, một khung
+`bench.rules_eval`. Ảnh dựng từ PDF số (rõ + giả lập phối cảnh, mờ, tối, 720p), **không phải ảnh camera**.
+- Bộ phát triển (`ocr_web.json`, 15 văn bản, 75 ảnh): quy tắc được viết và sửa theo chính bộ này.
+- Bộ giữ lại (`ocr_web_held.json`, 7 văn bản, 35 ảnh): tải và đo một lần sau khi đóng băng quy tắc; 5/7 cùng cổng với bộ phát triển nên chưa đại diện.
+
+Đúng / số ảnh có đáp án (đúng nguyên văn theo định dạng mục lục):
+
+| Trường | Phát triển | Giữ lại | "Đủ tin" mà sai |
+|---|---|---|---|
+| Số ký hiệu | 39/40 | 15/15 | 0 |
+| Ngày | 31/40 (2 sai, 7 trống) | 11/15 (2 sai, 2 trống) | 0 |
+| Tác giả, không có bảng | 19/75 | 8/35 | 0 |
+| Tác giả, tên cơ quan đã có trong bảng (danh sách giả lập) | 51/75 | 22/35 | 0 |
+| Trích yếu | 16/75 | 4/35 | 0 (luôn đánh dấu cần xem) |
+
+- **Đính chính (2026-12-05):** 7 văn bản bộ phát triển (w24–w26, w29–w32) và 4 văn bản bộ giữ lại (h03, h05–h07) từng được ghi là "dự thảo bỏ trống số/ngày". Thực tế ít nhất phần lớn điền số/ngày bằng ô biểu mẫu (chữ ký số) mà lúc dựng ảnh bị bỏ sót (`pdfium` cần `init_forms()` + `may_draw_forms=True`). Số "70/70 và 40/40 để trống đúng" chỉ nói rằng phần mềm không bịa khi ảnh không có chữ; các số đo số ký hiệu/ngày ở trên chưa gồm những văn bản này. Đã dựng lại và đo lại, xem mục dưới.
+- Ngày đọc sai (ví dụ 17 → 07) đều bị đánh dấu "cần xem" ở các lần đo này; không bảo đảm luôn vậy.
+- `tessdata_best` trên bộ phát triển: số ký hiệu và ngày không hơn (có 2 và 5 giá trị sai), 2,56 s so với 1,06 s → giữ dữ liệu đi kèm.
+- Phần lớn lỗi tác giả và trích yếu là sai dấu.
+
+## Đo lại sau khi dựng đúng ảnh và sửa quy tắc (2026-12-05) – THAY cho bảng giai đoạn 2 ở trên
+Ảnh có đủ ô biểu mẫu/chữ ký số. `web` 75 ảnh (phát triển), `held` 35 ảnh (từng là bộ giữ lại), `moi` 35 ảnh (7 văn bản mới, đã dùng để chẩn lỗi nên là phát triển).
+Đúng / số ảnh, **trước → sau** đợt sửa, không dùng mục lục:
+
+| Trường | web | held | moi |
+|---|---|---|---|
+| Số ký hiệu | 52 → 53 /75 | 21 → 21 /35 | 15 → 20 /35 |
+| Ngày | 38 → 38 /75 | 16 → 16 /35 | 19 → 19 /35 |
+| Tác giả | 19 → 41 /75 | 8 → 13 /35 | 13 → 21 /35 |
+| Trích yếu | 16 → 28 /75 | 3 → 4 /35 | 6 → 17 /35 |
+
+- Trước sửa có **4 ngày "đủ tin" mà sai** (độ tin cậy tới 0,92, trong khi nhiều ngày đúng dưới 0,9). Ngày giờ luôn "cần xem"; sau sửa không còn giá trị "đủ tin" nào sai trên 145 ảnh.
+- Số và ngày điền bằng ô chữ ký số khó đọc hơn hẳn (phông khác, giãn cách lạ). Số đo cũ (39/40) không gồm loại này.
+- Từ điển cụm từ `cum_tu.txt` được viết **sau khi** đã xem lỗi; mức tăng ở `web`/`moi` thiên lạc quan, `held` sát thực tế hơn.
+- Thêm mục lục hồ sơ 53 làm từ điển: không cải thiện đáng kể trên các văn bản công khai này (đo trước bước tách quốc hiệu; chưa đo trên hồ sơ thật của người dùng).
+- Camera thật (người dùng chụp 8 văn bản trên màn hình, TRƯỚC đợt sửa): số 4/8, ngày 5/8, không giá trị nào sai, phần còn lại trống. Chưa chụp lại sau sửa.
+
+## Học cụm từ và đọc lại số/ngày (2026-12-05) – bộ chấm `thi` (15 văn bản, 75 ảnh dựng từ PDF)
+Đúng / sai / trống, **trước → sau** đợt này, không dùng mục lục:
+
+| Trường | Trước | Sau |
+|---|---|---|
+| Số ký hiệu | 55 / 1 / 19 | 51 / 1 / 23 |
+| Ngày | 37 / 19 / 19 | 28 / 16 / 31 |
+| Tác giả | 38 / 37 / 0 | 52 / 23 / 0 |
+| Trích yếu | 35 / 32 / 8 | 40 / 27 / 8 |
+
+- Không có giá trị "đủ tin" nào sai (cả trước và sau).
+- Đổi dấu từng chữ: 74 đúng, 3 làm hỏng ("phường" → "phượng"), 18 vẫn sai theo cách khác.
+- Lần chấm đầu (cụm 2 chữ học được cũng được thay): 86 đúng, **22 làm hỏng**; tác giả 55, trích yếu 34. Đã siết (D-031), nên bộ `thi` đã bị dùng một lần để sửa: số "sau" hơi lạc quan.
+- Đọc lại lần hai trên `thi` lợi ít: ngày mất 9 giá trị đúng để bớt 3 sai, số mất 4 đúng, không bớt sai. Trên bộ phát triển (145 ảnh, cỡ phóng 2.0): số sai 17 → 4 (đúng 94 → 89), ngày sai 29 → 23 (đúng 73 → 62).
+- 7/15 văn bản `thi` cùng một trang với bộ học (Chi Lăng): chưa đại diện cho nguồn lạ. Chưa đo bằng camera.

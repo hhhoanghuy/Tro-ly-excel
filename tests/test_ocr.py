@@ -105,3 +105,11 @@ def test_tesseract_reads_vietnamese_and_boxes_match_the_ink(tesseract):
         left, top, right, bottom = bounds(line.quad)
         ink = draw.textbbox((60, y), line.text, font=font)
         assert abs(left - ink[0]) <= 6 and abs(top - ink[1]) <= 8 and abs(right - ink[2]) <= 8 and abs(bottom - ink[3]) <= 8
+
+
+def test_underline_read_as_a_word_does_not_join_two_columns():
+    from vea.ocr.engines import parse_tsv
+    row = lambda n, left, text: "\t".join(["5", "1", "1", "1", "1", str(n), str(left), "10", "100", "20", "95", text])
+    tsv = "\n".join(["header", row(1, 0, "DÂN"), row(2, 130, "_"), row(3, 260, "CỘNG")])
+    assert [l.text for l in parse_tsv(tsv)] == ["DÂN", "CỘNG"]
+

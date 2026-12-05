@@ -169,8 +169,19 @@ docs/             tài liệu dự án
 ```
 
 ## Thử OCR (đang phát triển, chưa gắn vào ứng dụng)
-Cần Tesseract 5 có dữ liệu `vie`.
+Cần thêm, ngoài các bước "Dựng trên máy mới" (bước 1 là đủ để thử OCR):
+- Tesseract 5 cho Windows, khi cài chọn thêm ngôn ngữ **Vietnamese** (`vie`).
+- Iriun Webcam trên iPhone và trên máy tính.
+- File mục lục .xlsx của bạn (không nằm trong repo) nếu muốn dùng `--known`.
+
+Thử bằng camera (Enter = chụp, q = thoát; không ghi gì vào Excel). Đổi số sau `--camera` nếu máy có webcam sẵn:
+```
+.\.venv\Scripts\python.exe -m bench.camera_probe
+.\.venv\Scripts\python.exe -m bench.camera_extract --camera 0 --known "muc luc.xlsx" --boxes
+```
+Công cụ khác:
 ```
 .\.venv\Scripts\python.exe -m vea.ocr.cli anh.jpg --out results\ocr\xem
-.\.venv\Scripts\python.exe -m bench.camera_probe --ocr
+.\.venv\Scripts\python.exe -m vea.rules.cli anh.png --known "muc luc.xlsx" --out results\rules
 ```
+`bench.build_lexicon` (dựng lại `data/ocr_rules/cum_tu_hoc.txt`) cần `.venv_ocr` và các PDF trong `testdata/` — thư mục này không có trên máy mới, **đừng chạy** ở đó vì sẽ ghi đè từ điển bằng bản rỗng.

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -27,6 +28,7 @@ class OcrUnavailable(RuntimeError):
 
 # ---------------------------------------------------------------- Tesseract
 COLUMN_GAP = 2.0                       # khoảng trống > 2 lần chiều cao chữ = hai cột khác nhau
+_NOISE = re.compile(r"^[_|~=`]+$")     # nét gạch chân, viền giấy bị đọc thành "chữ"; để lại thì nối hai cột làm một
 def find_tesseract() -> str:
     candidates = [os.environ.get("VEA_TESSERACT"), shutil.which("tesseract"),
                   r"C:\Program Files\Tesseract-OCR\tesseract.exe", r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe"]
@@ -53,7 +55,7 @@ def parse_tsv(tsv: str, scale: float = 1.0) -> list[OcrLine]:
         if len(cells) < 12 or cells[0] != "5":
             continue
         text, conf = cells[11].strip(), float(cells[10])
-        if not text or conf < 0:
+        if not text or conf < 0 or _NOISE.match(text):
             continue
         left, top, width, height = (int(v) / scale for v in cells[6:10])
         key = (cells[1], cells[2], cells[3], cells[4])
@@ -121,6 +123,10 @@ class TesseractEngine:
         return self._run(["stdin", "stdout", "-l", self.lang, "--psm", str(psm), "-c", f"thresholding_method={self.thresholding}",
                           "-c", "tessedit_create_tsv=1"],      # không dùng tên cấu hình "tsv": nó nằm trong thư mục tessdata của bản cài
                          buffer.getvalue())
+
+    def read_line(self, image: Image.Image) -> str:
+        """Đọc một ảnh chỉ có MỘT dòng chữ."""
+        return " ".join(w.text for line in parse_tsv(self.tsv(image.convert("L"), 7)) for w in line.words)
 
     def read(self, image: Image.Image) -> OcrResult:
         started = time.perf_counter()
