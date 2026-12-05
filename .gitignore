@@ -1,0 +1,27 @@
+# Môi trường, cache, model
+.venv/
+.venv_tts/
+.cache/
+models/
+__pycache__/
+.pytest_cache/
+.claude/
+
+# Dữ liệu riêng: giọng nói, hồ sơ thật, kết quả chạy
+recordings/
+testdata/
+results/
+reports/
+logs/
+data/*.db
+data/*.db-*
+*.wav
+*.xlsx
+*.xlsm
+~$*
+*.jsonl
+
+# Cài đặt riêng của máy, khóa bí mật
+settings.json
+bench_settings.json
+.env

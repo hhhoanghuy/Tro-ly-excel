@@ -1,0 +1,269 @@
+# BENCHMARK — Kế hoạch và kết quả thử nghiệm
+
+Trạng thái: B0 xong (công cụ + bộ câu). Chưa chạy model nào.
+
+## 1. Bộ dữ liệu kiểm thử
+
+File: `data/testset/sentences.csv` (UTF-8, mở được bằng Excel). 120 câu, toàn bộ dữ liệu giả lập.
+
+| Nhóm | Nội dung | Số câu |
+|---|---|---|
+| HC | Văn bản hành chính thông thường | 30 |
+| TEN | Họ tên tiếng Việt | 25 |
+| SO | Ngày tháng, số tiền, số điện thoại | 20 |
+| MA | Mã nhân viên, mã số thuế, ký hiệu văn bản | 15 |
+| DC | Địa chỉ, phòng ban, chức vụ | 15 |
+| LENH | Lệnh tìm kiếm, đọc, điều khiển Excel | 15 |
+
+Cột: `id`, `group`, `text` (nội dung chuẩn – dạng viết sẽ ghi vào Excel), `spoken` (cách đọc khi khác `text`, có ở 43 câu), `entities` (thực thể bắt buộc đúng, phân tách `|`; câu lệnh dùng `intent:...`, `query:...`), `notes` (vị trí dễ nhầm).
+Tổng 171 thực thể. Kiểm tra: `python -m bench.dataset validate`.
+
+Trọng tâm gây nhầm đã đưa vào: tr/ch, s/x, d/gi/r, n/l (giọng Bắc); tên chỉ khác dấu (An/Ân/Ấn); Chánh/Chính; ký hiệu văn bản có `/` `-` không đọc ra được; số có hàng 0 ở giữa; "hai mốt", "ba nhăm".
+
+Bản ghi: `recordings/<phiên>/<id>.wav` + `manifest.csv`. Đặt tên phiên `spk01_quiet` (yên tĩnh), `spk01_noisy` (có tạp âm, ghi một phần bộ câu).
+
+## 2. Chỉ số đo
+
+- **WER / CER** cho nhóm Dictation (HC, TEN, SO, MA, DC) – không tính câu lệnh.
+- **Độ chính xác thực thể**: thực thể phải xuất hiện nguyên vẹn. Số/mã so sau khi bỏ khoảng trắng và dấu phân cách; chữ so theo ranh giới từ.
+- **Độ chính xác câu lệnh** (LENH): đúng intent và tham số – tính từ Phase 3 khi có Command Parser. Ở B1–B3 chỉ đo tham số có được nhận diện đúng hay không.
+- **Thời gian xử lý**: đo từ lúc kết thúc ghi âm đến khi có văn bản; không tính thời gian nói.
+- **Tài nguyên** (báo cáo riêng): RAM đỉnh, VRAM, % CPU, thời gian nạp model lần đầu, dung lượng đĩa.
+
+Chuẩn hóa trước khi so (`bench/textnorm.py`): NFC, vị trí dấu thanh cũ/mới (hoà→hòa, uỷ→ủy), chữ thường, bỏ dấu câu. **Không** bỏ dấu thanh, không đổi y/i. Chưa chuẩn hóa số ↔ chữ (thiết kế ở B1 khi có đầu ra thật).
+
+## 3. Mục tiêu nghiệm thu (đã duyệt 2026-11-22)
+
+Mục tiêu benchmark, không phải cam kết. Không điều chỉnh ngưỡng để kết quả trông tốt hơn; nếu không đạt thì phân tích nguyên nhân và đề xuất phương án khác.
+
+| Chỉ tiêu | Mục tiêu |
+|---|---:|
+| WER tiếng Việt (Dictation) | ≤ 10% |
+| Nhận diện tên người, ngày tháng, số tiền | ≥ 95% |
+| Thời gian xử lý câu nói 5 giây (sau khi thả nút) | ≤ 3 giây |
+| Độ chính xác câu lệnh Excel | ≥ 95% |
+| TTS | Đọc tiếng Việt tự nhiên, rõ ràng (người dùng chấm 1–5) |
+| RAM tổng ứng dụng khi hoạt động | ≤ 3 GB |
+
+## 4. Ma trận thử nghiệm
+
+| # | Cấu hình | Ưu tiên |
+|---|---|---|
+| S1 | faster-whisper + Whisper small, CPU int8 (mốc so sánh) | Bắt buộc |
+| S2 | faster-whisper + PhoWhisper-small (chuyển CT2), CPU int8 | Bắt buộc |
+| S3 | faster-whisper + PhoWhisper-medium (chuyển CT2), CPU int8 | Bắt buộc |
+| S4 | Vosk vn-0.4 tự do + có grammar lệnh | Bắt buộc |
+| S5 | S2/S3 trên GPU GTX 1050 | Tùy chọn |
+| S6 | Qwen3-ASR-0.6B CPU | Chỉ khi S2/S3 không đạt |
+| T1 | VieNeu-TTS v3 Turbo, CPU fp32 | Bắt buộc |
+| T2 | Piper vi_VN-vais1000-medium (tùy chọn, GPL – không bắt buộc) | Tham khảo |
+
+## 5. Kết quả
+
+### B0 – Thiết bị ghi âm (2026-11-22, micro Realtek Microphone Array của laptop)
+
+| Host API | Mở stream | Dữ liệu | Nền ồn | Ghi chú |
+|---|---|---|---|---|
+| **WASAPI** (đã chọn) | 48 kHz, 1 kênh | Có | −53 dBFS | 20 lần mở/đóng: 0 lỗi, mở TB 85 ms; ghi liên tục 60 s: đủ 60,14 s, 0 overflow |
+| MME | 44,1 kHz, 1 kênh | Có | −54 dBFS | 10 lần mở/đóng: 0 lỗi; liên tục 30 s: 0 overflow |
+| DirectSound | 44,1 kHz | Có | −55 dBFS | Chỉ thử ngắn |
+| WDM-KS | mở được | **0 mẫu** | — | Không dùng được – công cụ đã cảnh báo và loại khỏi lựa chọn mặc định |
+| Voicemeeter (ảo) | mở được | Im lặng tuyệt đối | — | Không có nguồn được định tuyến vào; công cụ đã cảnh báo |
+| Tai nghe Bluetooth (HFP) | — | — | — | 8 kHz, dưới chuẩn 16 kHz – công cụ đã cảnh báo |
+
+Tiếng nói thật (HC001–HC004, giọng người dùng, sau khi cắt tiếng phím): giọng −29 dBFS, nền ồn −48 dBFS, SNR 17–20 dB. Còn cảnh báo thả phím sát âm cuối ở 3/4 câu (do thói quen thao tác).
+
+### B1–B5 tổng hợp (2026-11-29) – cùng 4 câu HC001–HC004, mỗi câu đo 2–3 lần lấy lần nhanh nhất
+
+**Cảnh báo mẫu nhỏ:** n = 4 câu (66 từ). Một từ sai ≈ 1,5% WER; entity chỉ 6 mục (1 mục = 16,7%). Đủ để loại cấu hình quá chậm hoặc sai hàng loạt, **chưa đủ để xếp hạng cấu hình gần nhau** (ví dụ tiny > base chỉ là nhiễu). Phải chạy lại trên đủ 120 câu.
+
+| # | Cấu hình | Thiết bị | WER | Thực thể | Độ trễ TB (câu ~5 s) | RAM đỉnh | VRAM thêm | Mục tiêu ≤ 3 s |
+|---|---|---|---:|---:|---:|---:|---:|:--:|
+| S1 | Whisper small (chung), beam 5 | CPU int8 | 30,9% | 1/6 | 5,7 s | 607 MB | — | ✗ |
+| S1 | Whisper small (chung), beam 1 | CPU int8 | 33,8% | — | 4,4 s | 590 MB | — | ✗ |
+| S2 | PhoWhisper-small, beam 1 | CPU int8 | 7,4% | 5/6 | 4,7 s | 576 MB | — | ✗ |
+| S2 | PhoWhisper-small, beam 5 | CPU int8 | 7,4% | 5/6 | 5,2 s | 578 MB | — | ✗ |
+| S2 | PhoWhisper-base, beam 1 | CPU int8 | 19,1% | 3/6 | 1,5 s | 351 MB | — | ✓ |
+| S2 | PhoWhisper-tiny, beam 1 | CPU int8 | 10,3% | 3/6 | **0,9 s** | 283 MB | — | ✓ |
+| **S5** | **PhoWhisper-small, beam 1** | **GPU int8** | 8,8% | 5/6 | **1,06 s** | 445 MB | 340 MB | ✓ |
+| **S5** | **PhoWhisper-small, beam 5** | **GPU int8** | **7,4%** | 5/6 | **1,20 s** | — | 340 MB | ✓ |
+| S5 | PhoWhisper-medium, beam 1 | GPU int8 | **5,9%** | 5/6 | 3,02 s | — | 491 MB | ≈ (sát ngưỡng) |
+| S5 | PhoWhisper-tiny, beam 1 | GPU int8 | 14,7% | 2/6 | 0,31 s | 443 MB | 116 MB | ✓ |
+| S4 | Vosk vn-0.4 (từ vựng tự do) | CPU | **98,5%** | 0/6 | 0,57 s sau khi thả (streaming) | 287 MB | — | ✓ nhưng vô dụng |
+
+Đã xác minh bằng số đo:
+1. **Độ chính xác tiếng Việt do model quyết định:** cùng kiến trúc, cùng CPU, PhoWhisper-small giảm WER từ ~31–34% xuống ~7% so với Whisper small chung. Lỗi còn lại của PhoWhisper: "tổng kết" → "tập kết", "thành phố/thủ phòng" ← "các phòng" (HC003).
+2. **Tốc độ trên CPU này bị giới hạn bởi kích thước encoder:** small ~4,5–5 s, base 1,5 s, tiny 0,9 s, gần như không đổi theo độ dài câu. (Giả thuyết cửa sổ 30 s cố định chưa kiểm chứng riêng bằng câu ngắn, nhưng kích thước model đã giải thích đủ khác biệt.)
+3. **GPU GTX 1050 (2 GB) chạy được ctranslate2 int8** với cuBLAS 12.9 + cuDNN 9.28 cài bằng pip: small nhanh hơn CPU 4,4 lần (4,7 s → 1,06 s) và dùng CPU chỉ ~1 nhân. GPU hỗ trợ `float32, int8, int8_float32` (không có float16 – Pascal).
+4. **VRAM là ràng buộc thật:** GPU đã dùng ~0,8–1,1 GB cho màn hình + BlueStacks/ứng dụng khác, còn ~0,9–1,2 GB trống. Small (340 MB) và medium (491 MB) vừa, nhưng khi nhiều ứng dụng nặng cùng chạy có thể hết VRAM → app phải **tự rơi về CPU (tiny)**.
+5. **Vosk không dùng được cho đọc chính tả** (từ vựng tự do): kết quả vô nghĩa dù WER công bố 15,7% (trên VIVOS, giọng đọc sạch). Chế độ lệnh dùng ngữ pháp giới hạn **chưa thử** (chưa có bản ghi nhóm LENH) – và vì PhoWhisper-small GPU đã ~1 s nên lợi ích của Vosk rất thấp.
+
+Chưa xác minh / còn thiếu: WER trên 120 câu (mới có 4), đo nhóm TEN/SO/MA (số, mã, ký hiệu), độ chính xác lệnh, độ trễ câu rất ngắn, RAM+VRAM khi STT và TTS chạy cùng lúc, độ ổn định khi GPU bị tranh chấp VRAM, và chế độ `hotwords` từ từ điển.
+
+### Thử trên hồ sơ thật của người dùng (bản sao, 2026-12-02)
+
+3 dòng × 6 ô, giọng Quốc Tuấn → STT small GPU → ITN → ghi vào Excel (điều hướng bằng script, không bằng giọng). File gốc không đổi.
+Đúng nội dung 12/18 ô. Sai: 3 ô câu rất ngắn ("Bản gốc" → "bọn gốc"/"bàn gốc", "không hai" → "ốc hai"), 1 ô ngày (STT rớt chữ "năm" → "mùng 5 tháng năm 2026"), "Đông Anh" → "đồng anh", "Photo" → "phô tô".
+Lệch quy ước file: chữ ghi ra viết thường toàn bộ; ITN giữ chữ "số" trước ký hiệu ("số 125/QĐ-UBND").
+Lỗi đã sửa trước khi thử: ghi ngày/số vào ô định dạng Text sẽ hiện số serial.
+
+Sau khi thêm chỉnh theo cột (`vea/text/column_fit.py`), chạy lại **cùng 18 file âm thanh**: 18/18 đúng. Luật được viết theo chính các lỗi này nên **không phải ước lượng tổng quát**; cần thử trên hồ sơ và câu khác.
+
+### Phase 3 – ITN, lệnh, STT dùng gợi ý, TTS phát (2026-11-30)
+
+Mọi số liệu dưới đây dùng **giọng máy** (Quốc Tuấn) qua STT thật, chưa có giọng người thật; xem giới hạn ở mục "Phiên TỔNG HỢP".
+
+**ITN (lời nói → chữ viết)**, đo bằng thực thể có chữ số của 43 cặp "lời đọc → dạng viết" (`bench.itn_eval`):
+
+| Đầu vào | Đúng | Ghi chú |
+|---|---:|---|
+| Lời đọc chuẩn (trần của ITN) | 46/48 = 95,8% | Luật được viết sau khi đã xem các câu này → **thiên lệch lạc quan** |
+| Đầu ra STT small (GPU) | 45/48 = 93,8% | Lỗi: SO017 quy ước "02/9" so với "2 tháng 9" (bộ mẫu không nhất quán); MA013 mã hợp đồng không có "số <số>" đứng trước; DC007 STT nghe sai "tầng một" |
+| Đầu ra STT tiny (CPU) | 43/48 = 89,6% | thêm lỗi STT: "đông" thay "đồng", "tờ chỉnh", "kate" |
+
+Kiểm thử ITN riêng trên 25 câu viết **sau** khi có luật + 15 câu **không được đổi** ("một số người", "thứ năm", "không có"…): qua hết. Chưa có số liệu trên văn bản thật của đơn vị.
+
+**Độ chính xác lệnh** (STT → ITN → bộ phân tích; đúng = đúng intent và tham số), mục tiêu ≥ 95%:
+
+| Tập | Số câu | small | small + gợi ý lệnh | tiny | Ghi chú |
+|---|---:|---:|---:|---:|---|
+| 15 câu mẫu (đã dùng để viết luật) | 15 | 73,3% → 93,3%* | — | 73,3% → 86,7%* | *sau khi chỉnh luật theo chính các câu này: **không có giá trị tổng quát** |
+| 29 câu "held-out" lần 1 | 29 | **72,4%** → 89,7%* | 82,8% → 93,1%* | 72,4% → 93,1%* | số đầu = luật trước khi xem tập này (trung thực); *sau khi vá lỗi luật mà chính tập này lộ ra (đã thành tập phát triển) |
+| **30 câu mới hoàn toàn, chạy 1 lần** | 30 | **60,0%** | **66,7%** | **56,7%** | **ước lượng trung thực** về khả năng tổng quát |
+
+→ **Chưa đạt mục tiêu 95%** cho cách nói tự do. Lỗi chia hai loại: (a) luật thiếu cách nói (đã vá 4 chỗ sau khi đo, không dùng tập đó để tuyên bố tiến bộ); (b) **STT nghe sai từ then chốt trong câu ngắn** ("cho tôi xem" → "tụi tôi xem", "lên" → "nguyên", "Trần" → "chần", "Lê" → "lầy", "G5" → "cờ năm") – không sửa được bằng luật.
+Kết cục trên 30 câu mới (small): 18 đúng và chạy thẳng · **2 chạy thẳng nhưng SAI (10% số lệnh chạy thẳng)** · 10 không hiểu (người dùng nói lại). Lệnh sai im lặng đều là lệnh **chỉ đọc/di chuyển** với tham số bị STT nghe sai.
+**Lệnh ĐỔI DỮ LIỆU:** quét 670 đầu ra STT của câu đọc chính tả → **0** câu bị hiểu thành lệnh, **0** lệnh đổi dữ liệu chạy không hỏi. "Hoàn tác" chỉ chạy thẳng khi nghe đúng "hoàn tác"; "hoàn tất" luôn hỏi lại (STT hay nghe nhầm).
+
+**Gợi ý lệnh cho STT (`initial_prompt` ~25 từ):** small **+10,4 điểm** trên 29 câu (72,4% → 82,8%) và +6,7 trên 30 câu mới; không làm hại đọc chính tả của small (WER 2,35% so với 2,28%). **Tiny + gợi ý = 0%**: chuỗi lặp vô nghĩa ("dòng da di dòng da di…") → **chỉ dùng cho small**, đã cài chốt trong `SttEngine`.
+
+**TTS phát (VieNeu v3 Turbo, CPU, 4 luồng):** âm thanh đầu **0,77–1,23 s** bất kể độ dài; tốc độ tạo **1,5–1,85× chậm hơn thời gian nói** (Phase 1 đo 1,35×; máy đang chạy nhiều ứng dụng). Hệ quả: câu ~40 ký tự có tiếng đầu sau ≈ 2 s, ~80 ký tự ≈ 3,5 s, ~120 ký tự (đọc một dòng) ≈ 4–5 s. Huỷ giữa chừng: dừng sau **0,06 s**, câu kế tiếp có âm thanh đầu sau 0,84 s. TTS **tự đọc đúng** số, ngày, tiền, %, mã (6 câu thử, kiểm bằng STT nghe lại) → không cần bộ chuẩn hóa riêng cho TTS.
+
+### Phiên TỔNG HỢP `synth_quoctuan`: cả 120 câu do giọng TTS Quốc Tuấn đọc (2026-11-29)
+
+**Theo chỉ đạo của người dùng (2026-11-29), giọng Quốc Tuấn đọc thay cho 116 câu chưa ghi và phiên này là bộ kiểm thử STT chính của Phase 1.** Giới hạn cần nhớ: đây là giọng máy sạch, đọc chuẩn, không tạp âm → kết quả **lạc quan hơn giọng người thật**; chưa đo được mức chênh. Bản ghi thật `spk01_quiet` vẫn chỉ có 4/120 câu (đủ để thấy PhoWhisper-small đạt WER 7,4% trên giọng thật, cao hơn 2,3% của giọng máy – gợi ý mức chênh khoảng 3 lần, nhưng chỉ 4 câu). Tạo bằng `bench.synth_dataset` (tạo WAV 16 kHz, đệm lặng 0,5 s đầu/cuối); manifest đánh dấu `capture=synthetic`.
+
+**Sửa cách chấm (phát hiện trong lần chạy này):** trước đó tôi so đầu ra STT với *dạng viết* ("15/12/2026"), trong khi người đọc *"mười lăm tháng mười hai năm hai nghìn không trăm hai mươi sáu"* và STT nghe **đúng** nhưng trả về chữ → nhóm SO/MA bị tính WER 84–115% oan. Nay chấm theo **lời đã đọc** (`--ref spoken`, mặc định); thực thể có chữ số được tách thành "chờ ITN" (chưa chấm). Các kết quả B1–B5 ở trên chỉ gồm HC001–HC004 (không có số) nên không bị ảnh hưởng.
+
+| Cấu hình (120 câu tổng hợp) | WER Dictation | Thực thể chữ (họ tên, địa danh, từ HC) | WER lệnh | Độ trễ TB / max | RAM | VRAM |
+|---|---:|---:|---:|---:|---:|---:|
+| PhoWhisper-small GPU int8, beam 5 | **2,3%** | 89,9% (119) | 11,6% | 1,1 / 2,1 s | 449 MB | +315 MB |
+| PhoWhisper-small GPU int8, beam 1 | 2,2% | 89,9% | 12,8% | 1,0 / 1,7 s | 447 MB | +342 MB |
+| PhoWhisper-tiny CPU int8, beam 1 | 4,1% | 80,7% | 8,1% | 0,9 / 1,4 s | 287 MB | — |
+
+Theo nhóm (small, beam 5): HC WER 0,9% · TEN 3,0% · SO 0,9% · MA 3,9% · DC 4,8% · LENH 11,6%.
+
+Lỗi còn lại (đã xem từng câu):
+- **Họ tên và địa danh hiếm:** "Phạm Thị Giang" → "giàng", "Tạ Quang Huy" → "tả quàng huy", "Phùng Thị Diệu Linh" → "chiêm phúng…", "Lại Thị Thảo" → "lợi thị thảo", "Kiều Văn Thắng" → "kiểu…", "Hàng Bông" → "hàng bồng". Tiny sai nhiều hơn rõ rệt (TEN thực thể 75% so với 90,6%).
+- **Từ hành chính:** "Nơi nhận" → "lời nhận", "ký số" → "ghi số" (cả small và tiny).
+- **Ký tự đơn và tiếng Anh:** "ô B12" → "ob mười hai", "tòa nhà B" → "tòa nhà bê", "email" → "í mèo".
+- Số, ngày, tiền, số điện thoại, mã: STT nghe **đúng lời** (WER SO 0,9%) – phần còn thiếu là chuyển thành chữ viết (ITN).
+
+Chưa xác minh: mọi con số trên với **giọng người thật**; mục tiêu "tên người, ngày tháng, số tiền ≥ 95%" **chưa thể kết luận** vì ngày/tiền cần ITN (46 thực thể chờ ITN) và họ tên mới đạt 90,6% trên giọng sạch; độ chính xác lệnh (intent) cần Command Parser.
+
+Cấu hình bổ sung trên cùng 120 câu:
+
+| Cấu hình | WER Dictation | Thực thể chữ | WER lệnh | Độ trễ TB / max | RAM | VRAM | Đạt ≤ 3 s |
+|---|---:|---:|---:|---:|---:|---:|:--:|
+| PhoWhisper-medium GPU int8, beam 1 | **1,7%** | 90,8% | 11,6% | **4,1 / 9,1 s** | 789 MB | +526 MB | ✗ |
+| PhoWhisper-tiny GPU int8, beam 1 | 4,1% | 81,5% | 10,5% | **0,29 / 0,85 s** | 446 MB | +196 MB | ✓ |
+| PhoWhisper-small GPU + `hotwords` = toàn bộ từ điển (478 ký tự) | **92%** | 71% | 521% | 2,5 / 7,3 s | 450 MB | +428 MB | ✗ |
+
+- **Medium** chính xác nhất nhưng chậm 4,1 s (max 9,1 s) → không đạt mục tiêu; loại làm cấu hình mặc định.
+- **`hotwords` với danh mục dài làm hỏng STT:** model sinh vòng lặp ("tại tại tại…", "tháng tháng tháng…"). **Không dùng.** Danh sách ngắn (vài từ) chưa thử.
+- **Tiny trên GPU** chỉ 0,29 s, nhưng kém small rõ rệt về tên riêng (thực thể 81,5% so với 89,9%).
+
+### Sửa họ tên bằng đối chiếu mờ với danh sách tên (`bench.name_fix`, thử trên 46 lần xuất hiện họ tên)
+
+| Đầu ra STT | Tên đúng trước sửa | Sau sửa (ngưỡng 80) | Sửa nhầm |
+|---|---:|---:|---:|
+| PhoWhisper-small GPU beam 5 | 84,8% (39/46) | **97,8% (45/46)** | 1 (thực ra là sửa đúng "phẩm kế toán" → "phòng Kế toán" ở câu lệnh) |
+| PhoWhisper-tiny CPU | 73,9% (34/46) | **100% (46/46)** | 0 |
+
+Ngưỡng 70 sinh 11–12 sửa nhầm (ví dụ "trình thực hiện" → "Trịnh Thị Huệ", "Nguyễn Thị Thu Trang" → "Nguyễn Thị Minh Nguyệt", và làm hỏng 1 tên đúng) → ngưỡng ≈ 80.
+**Giới hạn quan trọng:** (1) danh sách tên lấy từ chính bộ kiểm thử (tên đúng luôn có trong danh sách, tổng 46 tên) – chạy trên bảng thật hàng trăm/nghìn tên sẽ dễ nhầm hơn nhiều; (2) ngưỡng 80 được chọn sau khi xem kết quả trên cùng dữ liệu; (3) tên **không có** trong bảng không được sửa và có nguy cơ bị đổi thành tên gần giống – cách duy nhất để biết là thử với bảng thật. Vì vậy chỉ nên dùng như **gợi ý có xác nhận**, không tự thay thế.
+
+### T1 – VieNeu-TTS v3 Turbo, CPU (ONNX, fp32), 4 luồng (2026-11-29)
+
+Venv riêng `.venv_tts` (751 MB, không có PyTorch). 8 câu trả lời mẫu (dữ liệu giả lập), 4 giọng miền Bắc. WAV 48 kHz mono lưu ở `results/tts/<giọng>/TT01..TT08.wav` – **cần người dùng nghe và chấm 1–5**, tôi không đánh giá được độ tự nhiên.
+
+| Giọng | Đến âm thanh đầu tiên (TB / max) | RTF TB |
+|---|---:|---:|
+| Mai Anh (nữ, Bắc, tin tức) | 0,89 / 1,16 s | 1,37 |
+| Ngọc Huyền (nữ, Bắc, tự nhiên) | 0,72 / 0,85 s | 1,34 |
+| Trúc Ly (nữ, Bắc, tự nhiên) | 0,77 / 1,00 s | 1,35 |
+| Hải Đăng (nam, Bắc, tự nhiên) | 0,91 / 1,06 s | 1,38 |
+
+Tài nguyên: nạp model 11 s (lần đầu, đọc đĩa), RAM +1,08 GB (đỉnh 1,29 GB), không dùng GPU. Đường int8 **không dùng được** vì CPU không có VNNI.
+
+Đã xác minh bằng số đo:
+1. **Âm thanh đầu tiên sau ~0,7–0,9 s** (đạt mục tiêu ≤ 1 s trên hầu hết câu; câu dài nhất đến 1,16 s).
+2. **RTF ~1,35 > 1:** tạo âm thanh *chậm hơn* thời lượng nói (câu 6 s mất 8 s). Phát ngay khi có đoạn đầu sẽ **bị ngắt quãng** ở câu dài; phải đệm (đợi thêm ≈ 0,35 × thời lượng câu) hoặc chia câu ngắn. Câu trả lời ngắn (≤ 3 s) thì gần như mượt.
+3. RAM STT (0,45 GB) + TTS (1,3 GB) ≈ 1,75 GB < 3 GB; VRAM STT 0,34 GB. **Chưa đo** khi STT và TTS chạy đồng thời (tranh chấp CPU 4 luồng) và chưa đo trong cùng một tiến trình (hiện là hai venv riêng).
+4. Đường GPU (PyTorch + CUDA) có thể nhanh hơn nhưng phải cài PyTorch (~3 GB) và VRAM trống chỉ ~0,9 GB: **chưa thử**.
+
+**Kiểm tra nghe-lại bằng STT (round-trip, `bench.tts_check`, PhoWhisper-small GPU, 8 câu/giọng)** – đo mức *rõ lời*, không đo độ tự nhiên:
+
+| Giọng | WER nghe-lại | Ghi chú |
+|---|---:|---|
+| Minh Đức (nam, Bắc, tin tức) | 0,7% | Sạch nhất; đọc chậm hơn (TT01 dài 7,1 s) |
+| Mai Anh (nữ, Bắc, tin tức) | 1,4% | |
+| **Quốc Tuấn (nam, Bắc, tự nhiên)** | **2,1%** | TT03 mất/nhầm chữ đầu ("Không" → "cùng"); TT06 "hai mươi sáu" → "hai sáu" |
+| Hải Đăng (nam, Bắc, tự nhiên) | 2,9% | |
+
+- "hoàn tác" bị STT nghe thành "hoàn tất" ở 3/4 giọng (chỉ Minh Đức đúng). Chưa phân biệt được lỗi do TTS phát âm hay do STT thiên lệch từ thông dụng; đây cũng là từ nguy hiểm đã đánh dấu trong bộ câu lệnh (LENH012).
+- Giọng Quốc Tuấn được gắn nhãn "phong cách tự nhiên" chứ không phải quảng cáo; tham số `style` bị bỏ qua trên v3 Turbo nên **không chọn được phong cách quảng cáo trực tiếp** – chỉ chọn giọng, hoặc thử tinh chỉnh `temperature`/`silence_p` (chưa thử).
+
+Chưa xác minh: độ tự nhiên/phát âm tên riêng, số, ký hiệu (cần nghe); điểm chủ quan 1–5; độ ổn định khi câu có chữ viết tắt hoặc số chưa chuyển thành chữ (mới thử câu đã viết số bằng chữ).
+
+### B1 – S1: faster-whisper + Whisper small (model chung, chưa tinh chỉnh tiếng Việt)
+
+**Chỉ 4 câu (HC001–HC004)** – con số chỉ có giá trị tham khảo về tốc độ/RAM; WER chưa đủ mẫu để kết luận. CPU i5-8300H, 4 luồng, int8, Chrome + VS Code đang mở.
+
+| Cấu hình | WER | CER | Thực thể | Độ trễ TB (câu ~5 s) | RTF | RAM đỉnh | Nạp model |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| beam 5 | 30,9% | 18,1% | 1/6 | **5,7 s** (max 6,0) | 1,13 | 607 MB | 34 s (lần đầu, đọc đĩa) |
+| beam 1 (greedy) | 33,8% | 19,1% | — | **4,4 s** (max 4,7) | 0,87 | 590 MB | 4 s (cache) |
+
+Nhận xét (chỉ phần đã có bằng chứng):
+- **Độ trễ không đạt** mục tiêu ≤ 3 s, kể cả greedy. CPU dùng ~330% của một nhân (4 luồng) nên đã dùng gần hết CPU; thêm luồng không giúp.
+- Độ trễ gần như không đổi theo độ dài câu (câu 4,0 s và 5,9 s cùng ~4,4–6 s): Whisper luôn xử lý cửa sổ 30 s cố định ở phần encoder. Đây là **giả thuyết cần kiểm chứng** bằng câu rất ngắn (LENH) khi có dữ liệu.
+- **Độ chính xác không đạt** (30–34% WER trên 4 câu): lỗi điển hình là nuốt/ghi sai từ ("ủy ban nhân dân huyện" → "ủy ban huệ, nhân dân huệ"), sai họ tên/viết tắt. HC004 đúng hoàn toàn. Whisper chung yếu với tiếng Việt văn thư, đúng như dự đoán – đây là mốc so sánh cho PhoWhisper.
+- RAM hoàn toàn trong mục tiêu (≤ 3 GB): ~0,6 GB.
+- Hệ quả cho PhoWhisper-small (cùng kiến trúc, 244M tham số): nhiều khả năng **cùng độ trễ ~4–6 s** trên CPU này. Cần giải pháp tốc độ (xem đề xuất) chứ không chỉ đổi model.
+
+### Rà soát 2026-12-03 (D-024)
+- `python -m pytest`: 443 đạt, 2 bỏ qua (`test_excel_attach`, chạy riêng theo ý muốn).
+- `bench.itn_eval`: 46/48 = 95,8%, không đổi so với trước khi sửa.
+- 10.430 trích yếu thật: 0 câu bị hiểu thành lệnh; 6.000 câu qua ITN: 0 chỗ đổi (trước sửa: 11). Dữ liệu này đã dùng để tìm lỗi nên không phải số đo tổng quát; đây là chữ gõ, không phải đầu ra STT.
+
+### 1.8e – STT và TTS chạy cùng lúc (2026-12-03)
+PhoWhisper-small int8 GPU trong tiến trình chính + VieNeu Turbo (Quốc Tuấn) tiến trình riêng; 5 câu giọng máy (lượt thứ hai, đã khởi động). Không tính thời gian thao tác Excel và phát hết câu.
+
+| Đo | Kết quả | Mục tiêu |
+|---|---|---|
+| Thả phím → có tiếng trả lời | trung vị 1,38 s, tối đa 1,61 s (câu 4,8 s) | ≤ 3 s |
+| Trong đó STT / TTS tới âm đầu | 0,70–1,08 s / 0,52–0,79 s | |
+| RAM | 393 MB + 1.277 MB (TTS) = 1,67 GB | ≤ 3 GB (chưa tính Excel) |
+| VRAM | +360 MB (tổng 1,37/2 GB, đã có 1 GB của phần mềm khác) | |
+
+Chưa xác minh với giọng người thật và micro thật.
+
+### Câu lệnh tự nhiên trên câu GÕ (2026-12-04, D-026)
+
+`python -m bench.cmd_text_eval` – 30 câu DEV + 30 câu TEST, viết TRƯỚC khi sửa luật; chỉ sửa theo lỗi của DEV, TEST chỉ in điểm. Cả hai tập do cùng người viết luật soạn (thiên lệch) và là câu gõ (chưa gồm lỗi nghe của STT).
+
+| Tập | Trước | Sau sửa theo DEV | Sau khi vá cả lỗi TEST |
+|---|---:|---:|---:|
+| DEV (dùng để sửa luật) | 66,7% | 100%* | 100%* |
+| **TEST (held-out)** | **73,3%** | **76,7%** ← số trung thực | 100%* |
+
+*đã vá theo chính tập đó: **không có giá trị tổng quát**. Sau lần đo cuối, 7 lỗi của TEST được vá vì đều là cách nói chung ("dịch sang phải", "hiện lại tất cả", "tạm dừng lại"…); muốn biết tiến bộ thật cần một tập mới nữa.
+
+Chạy lại trên đầu ra STT cũ (không phải held-out – tập 30 câu đã dùng trước đây, nhưng thay đổi hôm nay không dựa vào nó): 30 câu mới (H2) small **60,0% → 73,3%**, small + gợi ý 66,7% → 76,7%, tiny 56,7% → 70,0% (gồm cả 4 chỗ vá trước đây, không tách riêng được). Lỗi còn lại chủ yếu là STT nghe sai từ then chốt ("rừng độc", "nguyên ba dòng", "ô cờ năm") – luật không sửa được.
+
+An toàn sau thay đổi: 779 đầu ra STT của câu chính tả → **0** thành lệnh; 58 106 trích yếu trong kho thật → 3 (cùng một câu "Báo cáo thẩm định E-HSMT gói thầu số 01" → lệnh GPMB, trình xử lý từ chối vì không có mục, không ghi). Kiểm thử 497 đạt; luồng câu gõ 110/110.
+
+### GPMB trên dữ liệu thật (2026-12-04, D-025, chỉ đọc, file trong kho)
+
+142 ô hộ (2 file, không tính bản "DA LOC"): đọc → sửa số hiệu/số bản → đọc lại: **0/142 ô sai** (trước khi sửa bộ đọc: 2 167 dòng sai, do số nằm giữa nhãn và ngày bị coi là số hiệu). Mẫu hộ mới từ ô đầu: giữ 20 mục và số bản, bỏ số hiệu, diện tích, xứ đồng, "K172", "0". Tìm mục: "thông báo thu hồi", "quyết định thu hồi", "quyết định phê duyệt", "bàn giao", "căn cước", "họp gia đình", "tự kê khai", "giấy chứng nhận", "biên bản điều tra", "giấy xác nhận công an" đúng 142/142; "phương án kèm theo quyết định" 137 đúng + 5 hỏi lại; "dự thảo" 108 đúng + 34 hỏi lại (hộ có 2–4 mục dự thảo). Báo cáo kiểm tra kho thật: 33 hộ GPMB còn thiếu mục (bản được chọn của hồ sơ 01 là bản "DA LOC" đã điền gần đủ).
