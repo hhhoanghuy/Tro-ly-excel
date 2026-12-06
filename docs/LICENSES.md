@@ -107,3 +107,10 @@ Xác minh: **meta** = metadata gói đã cài · **file** = file LICENSE/COPYING
 - PDF tải từ cổng cơ quan nhà nước, chỉ để đo và gom cụm từ; không đưa vào repo (`testdata/` bị loại).
 - Repo chứa: địa chỉ nguồn và đáp án (`data/testset/ocr_web*.json`), cụm 2–3 chữ phổ biến (`data/ocr_rules/cum_tu_hoc.txt`).
 - Theo Luật Sở hữu trí tuệ, văn bản hành chính không thuộc đối tượng bảo hộ quyền tác giả [CXM: chưa đọc lại điều luật gốc].
+
+## Cập nhật 2026-12-06 (máy ở nhà)
+| Thành phần | Loại | License | Nguồn đã đọc | Dùng ở đâu |
+|---|---|---|---|---|
+| `vie.traineddata` của tessdata_fast (0,5 MB, SHA-256 `79df64ca…d5bfa1`, đặt ở `.cache/tessdata`, không nằm trong Git) | model | Apache-2.0 | file `LICENSE` của kho github.com/tesseract-ocr/tessdata_fast (đọc phần đầu) | `vea/ocr` qua biến `VEA_TESSDATA` |
+
+Pillow 13.0.0 và opencv-python-headless 5.1.0.95 đã cài vào `.venv`.

@@ -203,3 +203,8 @@ Giới hạn: chưa chạy trên file GPMB thật bằng giọng nói; câu "Bá
 - Không huấn luyện mô hình. `bench.build_lexicon` gom cụm 2–3 chữ từ lớp chữ PDF (≥ 3 văn bản, ≥ 2 trang nguồn) → `data/ocr_rules/cum_tu_hoc.txt`. Không đọc bộ chấm.
 - Cụm 2 chữ học được chỉ để nhận ra chữ đúng/nhập nhằng; cụm 3 chữ mới được thay. Danh sách soạn tay và mục lục của người dùng được thay như D-030.
 - `vea/rules/verify.py`: số ký hiệu và ngày được cắt riêng, phóng 2× đọc lại; hai lần khác nhau → để trống, đưa phương án; đọc lại không ra → "cần xem". Chấp nhận mất một số giá trị đúng để bớt giá trị sai.
+
+## D-032: Khôi phục bản gốc `vea/reports/` (2026-12-06, người dùng duyệt) – thay D-027
+- Máy ở nhà còn bản gốc (chưa từng vào Git do lỗi `.gitignore`). Dùng lại `__init__.py` và `checks.py` gốc; bỏ `export.py` của bản viết lại.
+- Số đo trên kho thật ở MO_RONG.md và D-024 thuộc đúng bản này. Chưa đo lại sau khi khôi phục.
+- Bản viết lại còn trong lịch sử Git (commit `513debf`).
