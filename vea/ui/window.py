@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
 from ..settings import Settings
 from .archive_dialog import ArchiveDialog
 from .rules_dialog import RulesDialog
+from .scan_dialog import ScanDialog
 from ..speech.audio import PttEvent
 
 KEY_NAMES = {"rctrl": "Ctrl phải", "rshift": "Shift phải", "lctrl": "Ctrl trái", "lshift": "Shift trái",
@@ -123,6 +124,7 @@ class MainWindow(QWidget):
         self.ready = False
 
         self._archive: ArchiveDialog | None = None
+        self._scan: ScanDialog | None = None
         root = QVBoxLayout(self)
         top = QHBoxLayout()
         self.excel_label = QLabel("Excel: đang kết nối…"); self.excel_label.setWordWrap(True)
@@ -135,6 +137,8 @@ class MainWindow(QWidget):
         self.btn_archive = QPushButton("Kho hồ sơ: tìm trong toàn bộ thư mục"); self.btn_archive.clicked.connect(self.show_archive)
         self.btn_archive.setEnabled(assistant.archive is not None)
         root.addWidget(self.btn_archive)
+        self.btn_scan = QPushButton("Quét văn bản bằng camera → thêm dòng vào mục lục"); self.btn_scan.clicked.connect(self.open_scan)
+        root.addWidget(self.btn_scan)
         self.state = QLabel("Đang nạp mô hình giọng nói…"); self.state.setObjectName("state"); self.state.setWordWrap(True)
         root.addWidget(self.state)
 
@@ -378,6 +382,22 @@ class MainWindow(QWidget):
         q = self.search.text().strip()
         if q:
             self.run_command(f"tìm {q}")
+
+    def closeEvent(self, e) -> None:  # noqa: N802
+        if self._scan is not None:
+            self._scan.close()               # tắt phím tắt Lưu tạm cùng cửa sổ chính
+        super().closeEvent(e)
+
+    # ---- quét văn bản bằng camera
+    def open_scan(self) -> None:
+        if self._scan is None:
+            self._scan = ScanDialog(self.bot, self.settings, on_settings=self._scan_settings, parent=None)
+        self._scan.show(); self._scan.raise_(); self._scan.activateWindow()
+
+    def _scan_settings(self, settings: Settings) -> None:
+        self.settings = settings
+        if self.on_settings:
+            self.on_settings(settings)
 
     # ---- quy chuẩn viết và từ viết tắt
     def open_rules(self) -> None:

@@ -27,6 +27,8 @@ class Settings:
     archive_root: str = ""           # thư mục kho hồ sơ
     ai_enabled: bool = False         # bật = câu hỏi và dữ liệu tra được sẽ gửi tới Anthropic
     ai_model: str = "claude-opus-5-5"
+    scan_profile: str = ""           # đường dẫn hồ sơ quét văn bản đang dùng ("" = mẫu 8 cột)
+    scan_key: str = "pause"          # phím tắt “Lưu tạm” (chỉ hoạt động khi cửa sổ Quét đang mở)
     x: int = -1
     y: int = -1
 
