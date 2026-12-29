@@ -28,3 +28,6 @@ bench_settings.json
 .env
 
 .venv_ocr/
+
+# hồ sơ quét văn bản của người dùng (có thể chứa tên cơ quan thật)
+data/profiles_local/
