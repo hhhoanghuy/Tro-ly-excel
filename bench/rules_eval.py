@@ -22,6 +22,7 @@ from pathlib import Path
 
 from vea.ocr import create_engine, load_image
 from vea.rules import extract, load_rules
+from vea.rules.engine import build_ruleset
 from vea.rules.verify import verify
 from vea.rules.known import known_from_xlsx
 from vea.rules.text import expand
@@ -49,7 +50,7 @@ def main() -> None:
     p.add_argument("--known", type=Path, help="mục lục .xlsx (chỉ đọc) làm bảng giá trị có sẵn")
     p.add_argument("--no-verify", action="store_true", help="không đọc lại số/ngày (để so sánh)")
     a = p.parse_args()
-    rules = load_rules()
+    rules = build_ruleset(["so_ky_hieu", "ngay", "tac_gia", "trich_yeu"])           # qua thư viện trường (kết quả phải khớp bộ quy tắc gốc)
     table = rules.data["abbreviations"]
     engine = create_engine("tesseract", tessdata=a.tessdata)
     known = known_from_xlsx(a.known, rules) if a.known else None

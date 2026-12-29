@@ -1,0 +1,186 @@
+{
+ "note": "Thư viện trường có thể lấy từ văn bản. Mỗi trường: mã, nhãn, tên gọi khác của cột, quy tắc rút. Thêm trường mới = thêm một mục ở đây (hoặc trường tùy chỉnh trong hồ sơ).",
+ "fields": [
+  {
+   "id": "so_ky_hieu",
+   "label": "Số, ký hiệu văn bản",
+   "strict": true,
+   "verify": true,
+   "detect_handwriting": true,
+   "verify_scales": [
+    1.5,
+    2.0,
+    3.0
+   ],
+   "min_confidence": 0.9,
+   "rules": [
+    {
+     "method": "regex",
+     "zone": "number",
+     "pattern": "S[ốôồổỗộoỐÔO6óòỏõọÓÒỎÕỌ]\\s*[:.;]?\\s*(\\d{1,5}[a-zđ]?(?:\\s*/\\s*\\d{4})?\\s*/\\s*[A-ZĐ][A-ZĐa-zđ]*(?:\\s*-\\s*[A-ZĐ][A-ZĐa-zđ0-9]*)*)"
+    },
+    {
+     "method": "regex",
+     "zone": "top",
+     "only_without_motto": true,
+     "pattern": "^\\W{0,2}S[ốôồổỗộoỐÔO6óòỏõọÓÒỎÕỌ]\\s*[:.;]\\s*(\\d{1,5}[a-zđ]?(?:\\s*/\\s*\\d{4})?\\s*/\\s*[A-ZĐ][A-ZĐa-zđ]*(?:\\s*-\\s*[A-ZĐ][A-ZĐa-zđ0-9]*)*)"
+    }
+   ],
+   "aliases": [
+    "Số, ký hiệu văn bản",
+    "Số ký hiệu",
+    "Số hiệu",
+    "Số và ký hiệu",
+    "Số, ký hiệu",
+    "Số hiệu văn bản",
+    "Ký hiệu văn bản",
+    "Số văn bản"
+   ],
+   "measured": true,
+   "description": "Số và ký hiệu, ví dụ 2192/TB-UBND"
+  },
+  {
+   "id": "ngay",
+   "label": "Ngày tháng văn bản",
+   "strict": true,
+   "verify": true,
+   "detect_handwriting": true,
+   "always_review": true,
+   "review_reason": "chữ số ngày hay bị đọc nhầm",
+   "rules": [
+    {
+     "method": "date",
+     "zone": "date"
+    },
+    {
+     "method": "date",
+     "zone": "top",
+     "only_without_motto": true
+    }
+   ],
+   "aliases": [
+    "Ngày tháng văn bản",
+    "Ngày tháng",
+    "Ngày văn bản",
+    "Ngày ban hành",
+    "Ngày, tháng, năm",
+    "Ngày tháng năm"
+   ],
+   "measured": true,
+   "description": "Ngày ban hành dạng dd/mm/yyyy (luôn cần xem)"
+  },
+  {
+   "id": "tac_gia",
+   "label": "Tác giả văn bản",
+   "fix_marks": true,
+   "fix_case": true,
+   "rules": [
+    {
+     "method": "agency",
+     "zone": "agency"
+    }
+   ],
+   "aliases": [
+    "Tác giả văn bản",
+    "Tác giả",
+    "Cơ quan ban hành",
+    "Nơi ban hành",
+    "Cơ quan, tổ chức ban hành"
+   ],
+   "measured": true,
+   "description": "Cơ quan ban hành, viết theo kiểu mục lục của bạn"
+  },
+  {
+   "id": "trich_yeu",
+   "label": "Trích yếu nội dung văn bản",
+   "fix_marks": true,
+   "min_confidence": 0.9,
+   "always_review": true,
+   "rules": [
+    {
+     "method": "title",
+     "zone": "body"
+    },
+    {
+     "method": "official_letter",
+     "zone": "under_number"
+    }
+   ],
+   "aliases": [
+    "Trích yếu nội dung văn bản",
+    "Trích yếu nội dung",
+    "Trích yếu",
+    "Tên loại và trích yếu nội dung",
+    "Tên loại và trích yếu",
+    "Nội dung văn bản"
+   ],
+   "measured": true,
+   "description": "Tên loại và trích yếu nội dung"
+  },
+  {
+   "id": "loai_van_ban",
+   "label": "Loại văn bản",
+   "aliases": [
+    "Loại văn bản",
+    "Tên loại văn bản",
+    "Tên loại",
+    "Loại"
+   ],
+   "measured": false,
+   "description": "Quyết định, Tờ trình, Công văn… (dòng đầu của trích yếu)",
+   "always_review": true,
+   "review_reason": "trường mới, chưa đo độ chính xác",
+   "rules": [
+    {
+     "method": "doc_type",
+     "zone": "body"
+    }
+   ]
+  },
+  {
+   "id": "dia_danh",
+   "label": "Địa danh",
+   "aliases": [
+    "Địa danh",
+    "Nơi ban hành",
+    "Nơi làm văn bản"
+   ],
+   "measured": false,
+   "fix_marks": true,
+   "description": "Nơi ghi trước “ngày … tháng … năm” (ví dụ Chi Lăng)",
+   "always_review": true,
+   "review_reason": "trường mới, chưa đo độ chính xác",
+   "rules": [
+    {
+     "method": "regex",
+     "zone": "date",
+     "pattern": "^\\W*([^\\W\\d_][^,\\n]{1,40}?)\\s*,\\s*ng[àaảã]y"
+    }
+   ]
+  },
+  {
+   "id": "kinh_gui",
+   "label": "Kính gửi",
+   "aliases": [
+    "Kính gửi",
+    "Nơi nhận",
+    "Gửi"
+   ],
+   "measured": false,
+   "fix_marks": true,
+   "description": "Nơi nhận ghi sau “Kính gửi”",
+   "always_review": true,
+   "review_reason": "trường mới, chưa đo độ chính xác",
+   "rules": [
+    {
+     "method": "label_value",
+     "labels": [
+      "Kính gửi"
+     ],
+     "zone": "body",
+     "max_lines": 3
+    }
+   ]
+  }
+ ]
+}

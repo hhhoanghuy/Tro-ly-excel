@@ -19,7 +19,7 @@ from .text import abbreviate, contains_like, expand, key, known_types, name_case
 
 DEFAULT_RULES = Path(__file__).resolve().parents[2] / "data" / "ocr_rules" / "muc_luc.json"
 OK, REVIEW, MISSING = "ok", "review", "missing"
-METHODS = ("regex", "keyword", "date", "agency", "title", "official_letter")
+METHODS = ("regex", "keyword", "date", "agency", "title", "official_letter", "label_value", "region", "doc_type")
 
 
 @dataclass
@@ -80,6 +80,56 @@ def load_rules(path: str | Path | None = None) -> RuleSet:
     return RuleSet(data, lines("phrases_files"), lines("learned_files"))
 
 
+# ---------------------------------------------------------------- thư viện trường và trường tùy chỉnh
+LIBRARY_PATH = Path(__file__).resolve().parents[2] / "data" / "ocr_rules" / "thu_vien_truong.json"
+
+
+def load_library(path: str | Path | None = None) -> list[dict]:
+    return json.loads(Path(path or LIBRARY_PATH).read_text(encoding="utf-8"))["fields"]
+
+
+def custom_spec(c: dict) -> dict:
+    """Trường do người dùng tự thêm (không sửa mã): c = {id, label, kind: 'label'|'region'|'pattern', labels|rect|pattern, zone, max_lines}.
+
+    Luôn “cần xem”: chưa có số đo độ chính xác cho trường tự thêm."""
+    kind = c.get("kind", "label")
+    if kind == "label":
+        labels = [s.strip() for s in c["labels"] if s.strip()]
+        if not labels:
+            raise ValueError(f"Trường “{c['label']}”: chưa có cụm nhãn")
+        rule = {"method": "label_value", "labels": labels, "zone": c.get("zone", "all"), "max_lines": int(c.get("max_lines", 1))}
+    elif kind == "region":
+        rect = c["rect"]
+        if len(rect) != 4 or not (0 <= rect[0] < rect[2] <= 1.001 and 0 <= rect[1] < rect[3] <= 1.001):
+            raise ValueError(f"Trường “{c['label']}”: vùng không hợp lệ {rect}")
+        rule = {"method": "region", "rect": rect}
+    elif kind == "pattern":
+        re.compile(c["pattern"])
+        rule = {"method": "regex", "pattern": c["pattern"], "zone": c.get("zone", "all")}
+    else:
+        raise ValueError(f"Trường “{c['label']}”: kiểu “{kind}” không có")
+    return {"id": c["id"], "label": c["label"], "always_review": True, "review_reason": "trường bạn tự thêm, chưa đo độ chính xác", "rules": [rule]}
+
+
+def build_ruleset(field_ids: list[str], custom: list[dict] | None = None, base: RuleSet | None = None, library: list[dict] | None = None) -> RuleSet:
+    """Bộ quy tắc chỉ gồm các trường được chọn, theo thứ tự đã chọn. Mã lạ → ValueError (không bỏ qua im lặng)."""
+    base = base or load_rules()
+    lib = {f["id"]: f for f in (library or load_library())}
+    extra = {c["id"]: custom_spec(c) for c in custom or []}
+    clash = set(extra) & set(lib)
+    if clash:
+        raise ValueError(f"Mã trường tự thêm trùng thư viện: {', '.join(sorted(clash))}")
+    fields = []
+    for fid in field_ids:
+        if fid not in lib and fid not in extra:
+            raise ValueError(f"Không có trường “{fid}” trong thư viện hay trường tự thêm")
+        spec = extra.get(fid) or {k: v for k, v in lib[fid].items() if k not in ("aliases", "measured", "description")}
+        fields.append(spec)
+    data = dict(base.data)
+    data["fields"] = fields
+    return RuleSet(data, base.phrases, base.learned)
+
+
 # ---------------------------------------------------------------- bố cục
 def _center(line: OcrLine) -> tuple[float, float]:
     left, top, right, bottom = bounds(line.quad)
@@ -125,7 +175,8 @@ class Layout:
                  or contains_like(l.text, "độc lập tự do hạnh phúc", 80)]
         self.motto = motto[:2]
         self.band: Quad | None = None
-        self.zones: dict[str, list[OcrLine]] = {"all": self.lines, "number": [], "date": [], "agency": [], "under_number": [], "body": []}
+        self.width, self.height = result.width, result.height
+        self.zones: dict[str, list[OcrLine]] = {"all": self.lines, "top": self.lines[:15], "number": [], "date": [], "agency": [], "under_number": [], "body": []}
         if not motto:
             self.zones["body"] = self.lines[:12]            # trang không có quốc hiệu: chỉ thử tìm tên loại tài liệu ở đầu trang
             return
@@ -276,7 +327,75 @@ def _official_letter(spec, rule, layout, ruleset) -> FieldValue | None:
     return None
 
 
-_RUN = {"regex": _regex, "keyword": _keyword, "date": _date, "agency": _agency, "title": _title, "official_letter": _official_letter}
+def _strip_label(text: str, label: str) -> str:
+    """Bỏ nhãn (số chữ của nhãn) ở đầu dòng, rồi bỏ dấu hai chấm, gạch đầu dòng."""
+    words = squash(text).split()
+    return " ".join(words[len(label.split()):]).lstrip(" :.-–—_").strip()
+
+
+def _label_value(spec, rule, layout, ruleset) -> FieldValue | None:
+    """Giá trị đứng sau một nhãn (chịu được sai dấu): cùng dòng, hoặc dòng kế bên dưới. `max_lines` > 1 lấy thêm các dòng sau."""
+    lines = layout.zones.get(rule.get("zone", "all"), [])
+    for i, line in enumerate(lines):
+        label = next((lab for lab in rule["labels"] if starts_like(line.text, lab, rule.get("threshold", 85))), None)
+        if label is None:
+            continue
+        rest = _strip_label(line.text, label)
+        taken = [line] if rest else []
+        parts = [rest] if rest else []
+        for nxt in lines[i + 1:i + 1 + max(1, int(rule.get("max_lines", 1))) - (1 if rest else 0)]:
+            if bounds(nxt.quad)[1] - bounds(taken[-1].quad if taken else line.quad)[3] > 2.0 * layout.h:
+                break
+            parts.append(squash(nxt.text))
+            taken.append(nxt)
+        value = squash(" ".join(p for p in parts if p))
+        if value:
+            return _found(spec, value, taken, [] if rest else ["lấy ở dòng dưới nhãn"])
+    return None
+
+
+def _content_box(layout: Layout) -> tuple[float, float, float, float] | None:
+    boxes = [bounds(l.quad) for l in layout.lines]
+    if not boxes:
+        return None
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+
+
+def region_rect(layout: Layout, quad: Quad) -> list[float] | None:
+    """Vùng người dùng khoanh (quad trên khung) → tỉ lệ so với khung chứa toàn bộ chữ của trang. Dùng cho “dạy bằng ví dụ”."""
+    box = _content_box(layout)
+    if box is None or box[2] <= box[0] or box[3] <= box[1]:
+        return None
+    left, top, right, bottom = bounds(quad)
+    w, h = box[2] - box[0], box[3] - box[1]
+    return [round((left - box[0]) / w, 4), round((top - box[1]) / h, 4), round((right - box[0]) / w, 4), round((bottom - box[1]) / h, 4)]
+
+
+def _region(spec, rule, layout, ruleset) -> FieldValue | None:
+    """Vùng cố định tính theo khung chứa toàn bộ chữ của trang (không theo khung camera): dùng cho biểu mẫu có bố cục cố định."""
+    box = _content_box(layout)
+    if box is None:
+        return None
+    l, t, r, b = rule["rect"]
+    w, h = box[2] - box[0], box[3] - box[1]
+    x0, y0, x1, y1 = box[0] + l * w, box[1] + t * h, box[0] + r * w, box[1] + b * h
+    chosen = [ln for ln in layout.lines if x0 <= _center(ln)[0] <= x1 and y0 <= _center(ln)[1] <= y1]
+    chosen.sort(key=lambda ln: (round(bounds(ln.quad)[1] / max(layout.h, 1)), bounds(ln.quad)[0]))
+    value = squash(" ".join(ln.text for ln in chosen))
+    return _found(spec, value, chosen, ["vùng do bạn chỉ định"]) if value else None
+
+
+def _doc_type(spec, rule, layout, ruleset) -> FieldValue | None:
+    """Tên loại văn bản (dòng đầu của trích yếu): Quyết định, Tờ trình, Công văn…"""
+    found = _title(spec, {"zone": rule.get("zone", "body")}, layout, ruleset) or _official_letter(spec, {"zone": "under_number"}, layout, ruleset)
+    if found is None:
+        return None
+    found.value = found.value.split("\n")[0]
+    return found
+
+
+_RUN = {"regex": _regex, "keyword": _keyword, "date": _date, "agency": _agency, "title": _title, "official_letter": _official_letter,
+        "label_value": _label_value, "region": _region, "doc_type": _doc_type}
 
 
 # ---------------------------------------------------------------- đối chiếu với giá trị đã có
@@ -319,16 +438,19 @@ def _fix_marks(value: FieldValue, lexicon: Lexicon) -> None:
         value.reasons.append("đã sửa dấu theo từ điển cụm từ")
 
 
-def extract(result: OcrResult, ruleset: RuleSet, known: dict[str, list[str]] | None = None) -> Extraction:
-    """`known`: {mã trường: các giá trị đã có trong bảng} để viết đúng tên cơ quan và làm từ điển sửa dấu."""
+def extract(result: OcrResult, ruleset: RuleSet, known: dict[str, list[str]] | None = None, style: dict | None = None) -> Extraction:
+    """`known`: {mã trường: các giá trị đã có trong bảng} để viết đúng tên cơ quan và làm từ điển sửa dấu.
+    `style`: cách viết người dùng chọn rõ trong hồ sơ ({"abbreviate": bool, "case": …}); ghi đè điều suy ra từ `known`."""
     layout = Layout(result)
-    layout.style = style_from_known((known or {}).get("tac_gia", []))
+    layout.style = {**style_from_known((known or {}).get("tac_gia", [])), **(style or {})}
     layout.extra_types = tuple(known_types((known or {}).get("trich_yeu", [])))
     notes = [] if layout.motto else ["không thấy quốc hiệu/tiêu ngữ: không xác định được vị trí các trường đầu trang"]
     out: dict[str, FieldValue] = {}
     for spec in ruleset.data["fields"]:
         value = None
         for rule in spec["rules"]:                          # thứ tự trong file = ưu tiên
+            if rule.get("only_without_motto") and layout.motto:      # quy tắc dự phòng cho văn bản không có quốc hiệu
+                continue
             value = _RUN[rule["method"]](spec, rule, layout, ruleset)
             if value is not None:
                 break
