@@ -168,7 +168,10 @@ models/           model STT/TTS (từ B1)
 docs/             tài liệu dự án
 ```
 
-## Thử OCR (đang phát triển, chưa gắn vào ứng dụng)
+## Quét văn bản bằng camera vào mục lục
+Đã gắn vào ứng dụng (nút “Quét văn bản bằng camera…”). Chạy riêng, không cần mô hình giọng nói: `.\.venv\Scripts\python.exe -m vea.ui.scan_only`. Hướng dẫn thử, số đo và giới hạn: [docs/BAN_GIAO.md](docs/BAN_GIAO.md).
+
+## Công cụ thử OCR (dòng lệnh)
 Cần thêm, ngoài các bước "Dựng trên máy mới" (bước 1 là đủ để thử OCR):
 - Tesseract 5 cho Windows, khi cài chọn thêm ngôn ngữ **Vietnamese** (`vie`).
 - Iriun Webcam trên iPhone và trên máy tính.

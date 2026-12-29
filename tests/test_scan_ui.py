@@ -205,3 +205,8 @@ def test_region_field_is_taught_by_dragging_a_box_on_a_sample(monkeypatch):
     assert "Nguyễn Văn An" in c.preview.text(), c.preview.text()
     c._ok()
     assert c.result_field["kind"] == "region" and c.result_field["id"] == "tu_ho_ten_nguoi_tra_gia" and len(c.result_field["rect"]) == 4
+
+
+def test_scan_only_launcher_imports_and_exposes_main():
+    import vea.ui.scan_only as m
+    assert callable(m.main)
