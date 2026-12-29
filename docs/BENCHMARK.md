@@ -387,3 +387,9 @@ Dữ liệu tay: 70 ảnh từng từ (HAT2023, train split, giấy phép chưa 
 - G2, phát lại 965 dòng thật (học trên nửa đầu, điền nửa sau, KHÔNG dùng OCR): trước-điền đúng 4.621/35.155 ký tự (13,1%); 535 ô điền đúng, 139 ô điền sai (20,6% số ô tự điền): cột chọn 61, tác giả 44, số nguyên 24, chữ 10. Mọi ô tự điền đều hiển thị để người dùng soát. Soát lỗi bảng trên 924 dòng thật báo 34 ngày, 4 số thứ tự, 2 số ký hiệu trùng (chưa xem từng chỗ, có thể là ngày ghi dở).
 - G3, đo lại 220 ảnh với bộ quy tắc dựng từ thư viện trường: 219/220 giống hệt; 1 ảnh `held` không quốc hiệu: số +1 đúng, ngày +1 sai (vẫn “cần xem”).
 - Chưa đo: ảnh camera thật qua toàn bộ luồng Lưu tạm → Excel; chỉ có kiểm thử tự động (Excel riêng, camera/OCR giả).
+
+## Toàn luồng Lưu tạm → Excel, OCR thật (2026-12-29)
+- 22 văn bản chưa dùng để viết quy tắc (bộ `thi` + `moi`, ảnh dựng từ PDF, 2 khung giống nhau), Excel riêng: số ký hiệu 15 đúng / 7 trống / 0 sai; ngày 10 / 9 / 3; tác giả 20 / 0 / 2; trích yếu 14 / 1 / 7. Không ô sai nào thiếu ⚠. 1,6–2,8 giây mỗi lần quét.
+- Tác giả: 17 đúng lúc đầu (mặc định “UBND”) → 20 sau khi đổi mặc định theo mục lục thật và sửa lỗi “phượng” (D-036). Đó là sửa cách viết, không phải nhận dạng tốt hơn. So sánh bỏ qua hoa/thường; cách viết hoa kiểm riêng bằng test.
+- 4 camera ảo trên máy đo đều trả khung đen khi iPhone chưa nối (độ sáng 1–8/255): ứng dụng từ chối và báo lý do.
+

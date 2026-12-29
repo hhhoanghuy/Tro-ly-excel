@@ -89,7 +89,7 @@ def default_profile() -> Profile:
         Column("ghi_chu", "Ghi chú", [], "choice", "", ["previous", "default", "voice"], default="Bản gốc",
                choices=["Bản gốc", "Bản chính", "Bản photo"]),
     ]
-    return Profile("Mẫu 8 cột", Schema("Mẫu 8 cột", cols, {"abbreviate": False}))      # 21/22 mục lục thật viết đủ “Ủy ban nhân dân…”
+    return Profile("Mẫu 8 cột", Schema("Mẫu 8 cột", cols, {"abbreviate": False, "case": "sentence"}))      # mục lục thật: 161 dòng “Ủy ban nhân dân huyện…”, 10 dòng “UBND”
 
 
 def list_profiles() -> list[Path]:

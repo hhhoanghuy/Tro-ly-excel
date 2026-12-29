@@ -71,6 +71,7 @@ class Lexicon:
             words = [_plain(m.group()) for m in run]
             keys = [key(w) for w in words]
             locked = set()
+            cur = list(words)                               # dạng hiện tại của từng chữ (sau các lần sửa)
             for size in _SIZES:
                 for i in range(len(words) - size + 1):
                     if tuple(words[i:i + size]) in self.forms.get(tuple(keys[i:i + size]), ()):
@@ -80,12 +81,17 @@ class Lexicon:
                     forms = self.forms.get(tuple(keys[i:i + size]), set())
                     if len(forms) != 1 or not forms <= self.trusted:
                         continue
-                    for j, new in enumerate(next(iter(forms)), i):
+                    target = next(iter(forms))
+                    if any(j in locked and target[j - i] != cur[j] for j in range(i, i + size)):
+                        continue                    # cụm đòi đổi một chữ đã được xác nhận đúng: bỏ cả cụm, không sửa một nửa
+                                                    # (“nhân dân phường” trùng “Đan Phượng” không được đổi “phường” thành “phượng”)
+                    for j, new in enumerate(target, i):
                         old = run[j].group()
                         if j in locked or new == words[j] or len(new) != len(old):
                             continue
                         out[run[j].start():run[j].end()] = [n.upper() if o.isupper() else n for o, n in zip(old, new)]
                         locked.add(j)
+                        cur[j] = new
         return "".join(out)
 
 

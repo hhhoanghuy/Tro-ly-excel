@@ -10,6 +10,7 @@ import datetime as dt
 import json
 import re
 import statistics
+import unicodedata
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -266,7 +267,7 @@ def _agency(spec, rule, layout, ruleset) -> FieldValue | None:
     starts = ruleset.data.get("unit_starts", [])
     groups: list[list[str]] = []
     for line in lines:
-        text = squash(line.text).strip(" .,_-|'\"")
+        text = unicodedata.normalize("NFC", squash(line.text)).strip(" .,_-|'\"")      # OCR có khi trả dấu rời (NFD): không khớp từ điển
         new_unit = any(text.lower().startswith(s + " ") for s in starts)       # so CÓ dấu: “bàn” không phải “ban”
         if not groups or new_unit:
             groups.append([text])
@@ -278,6 +279,7 @@ def _agency(spec, rule, layout, ruleset) -> FieldValue | None:
     keep = set(table.values())
     case = sentence_case if layout.style.get("case") == "sentence" else name_case
     value = "\n".join(case(abbreviate(" ".join(g), table), keep) for g in groups)
+    value = value.replace("uỷ", "ủy").replace("Uỷ", "Ủy").replace("UỶ", "ỦY")        # bảng thật viết “Ủy” (dấu trên chữ y), không có dòng nào viết “Uỷ”
     return _found(spec, value, lines, ["viết hoa tự suy từ chữ in hoa"])
 
 

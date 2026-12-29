@@ -230,3 +230,10 @@ Giới hạn: chưa chạy trên file GPMB thật bằng giọng nói; câu "Bá
 - “Học từ mục lục .xlsx” (chỉ đọc) tự nhận tiêu đề, kiểu cột, cột chỉ có vài giá trị, giá trị mặc định, cách viết tên cơ quan. Không có phân loại loại văn bản tự động; văn bản không có quốc hiệu chỉ có quy tắc dự phòng (số, ngày, loại văn bản) và luôn “cần xem”.
 - Dạy bằng ví dụ (`vea/scan/teach.py`): người dùng kéo khung chuột quanh vùng trên ảnh mẫu (từ file hoặc chụp camera, không ghi ảnh) → lưu vùng theo tỉ lệ so với khung chứa toàn bộ chữ của trang. Chỉ hợp biểu mẫu có bố cục cố định (kiểm thử: chữ lệch 40×25 điểm vẫn lấy đúng); không hợp văn bản bố cục đổi từng trang.
 - Chưa làm: đo hợp đồng/biên bản/hóa đơn (G4 mới có cơ chế, không có mẫu công khai đã chấm); chưa đo bằng ảnh camera thật.
+
+## D-036: Sửa dấu không áp dụng một nửa cụm; tên cơ quan mặc định theo mục lục thật (2026-12-29)
+- Lỗi: “nhân dân phường X” bị đổi thành “…phượng…” vì cặp không dấu “dan phuong” trùng địa danh “Đan Phượng” trong danh sách cụm từ; chữ “dân” đã được khóa là đúng nên chỉ chữ “phường” bị đổi.
+- Sửa: `Lexicon.fix` bỏ cả cụm khi cụm đòi đổi một chữ đã được xác nhận đúng. Thử cách rộng hơn (bỏ mọi cụm chồng lên chữ đã khóa) làm tác giả đúng bộ `web` tụt 66 → 21 nên KHÔNG dùng. Sau cách hẹp: số đếm 4 bộ ảnh không đổi, ca “phường” đúng, test hồi quy thất bại trên mã cũ.
+- Mặc định hồ sơ “Mẫu 8 cột”: viết đủ, hoa chữ đầu câu (“Ủy ban nhân dân huyện X”), theo 22 mục lục thật (161 dòng viết đủ, 10 dòng “UBND”). `Uỷ` → `Ủy` (không dòng thật nào viết “Uỷ”); OCR trả dấu rời (NFD) được đưa về NFC trước khi so từ điển.
+- Còn lại: OCR đọc sai dấu (“PHÓ”, “Hái An”) vẫn sai nhưng có ⚠.
+

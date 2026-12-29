@@ -309,3 +309,21 @@ def test_header_band_sits_under_the_motto_and_the_crop_strip_is_added():
     image = Image.new("RGB", (1200, 1600), "white")
     assert boxes_image(image, ex).height > image.height                       # có dải ảnh cắt ở dưới
     assert boxes_image(image, extract(page(), RULES)).height == image.height  # đủ số và ngày: không thêm gì
+
+
+def test_phrase_that_contradicts_a_confirmed_word_is_not_half_applied():
+    """“nhân dân phường” trùng cặp không dấu của địa danh “Đan Phượng”: không được đổi “phường” thành “phượng”."""
+    lex = RULES.lexicon(())
+    for text in ("Ủy Ban Nhân Dân Phường Bác Sơn", "ỦY BAN NHÂN DÂN PHƯỜNG NGỌC XUYÊN", "nhân dân phường Tân Lập"):
+        assert "ượ" not in lex.fix(text), lex.fix(text)
+    assert lex.fix("Huyện Đan Phương").lower().count("phượng") <= 1          # cụm không bị mâu thuẫn vẫn được áp dụng như cũ
+
+
+def test_agency_is_written_like_the_real_catalogues():
+    """Bảng thật: “Ủy ban nhân dân huyện X” (hoa chữ đầu câu, dấu trên chữ y); chữ in hoa của OCR, dấu cũ “Uỷ” hoặc dấu rời (NFD) đều về cùng một dạng."""
+    import unicodedata
+    style = {"abbreviate": False, "case": "sentence"}
+    for first in ("ỦY BAN NHÂN DÂN", "UỶ BAN NHÂN DÂN", unicodedata.normalize("NFD", "ỦY BAN NHÂN DÂN")):
+        res = page(agency=(first, "HUYỆN CHI LĂNG"))
+        got = extract(res, RULES, None, style).fields["tac_gia"].value
+        assert got == "Ủy ban nhân dân huyện Chi Lăng", got
