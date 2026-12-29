@@ -82,3 +82,6 @@ Giai đoạn 2 – bộ quy tắc: **đã cài (2026-12-05), chờ người dùn
 - [x] Ollama (bước D): quyết định không thử (D-034), chưa có số đo; mở lại khi có ảnh chữ tay thật
 - [ ] Giới hạn còn lại: sai dấu ở trích yếu; văn bản không có quốc hiệu (hợp đồng, biên bản kiểu khác, hóa đơn) chưa có quy tắc
 Các giai đoạn 3–7: chưa bắt đầu.
+- [x] Hồ sơ làm việc (D-035): `vea/catalog` (mẫu mục lục, học từ .xlsx, điền/soát dòng), `vea/scan` (hồ sơ, camera, ghi dòng), cửa sổ Quét văn bản + hộp cấu hình; 600 test đạt. Chờ người dùng thử bằng camera thật.
+- [x] Dạy bằng ví dụ: kéo khung chọn vùng trong hộp cấu hình (`vea/scan/teach.py`).
+- [ ] Chưa làm: đo hợp đồng/biên bản/hóa đơn; đo ảnh camera thật (cần ảnh thật của người dùng).

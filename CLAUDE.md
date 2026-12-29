@@ -40,6 +40,8 @@
 
 - Chữ viết tay: `vea/rules/handwriting.py` (chỉ cảnh báo + ảnh cắt, không đọc chữ tay; D-033); huấn luyện lại `python -m bench.hand_fit --hand testdata/ocr/tay/hat --write` (ảnh tay chỉ cục bộ). Mỗi trường chỉ dùng giá trị của đúng cột mục lục để sửa dấu (D-032)
 
+- Quét văn bản vào mục lục: `vea/catalog/` (mẫu mục lục, độc lập excel/ui), `vea/scan/` (hồ sơ `data/profiles_local/`, camera, `append_row`), `vea/ui/scan_dialog.py` + `profile_dialog.py`; đo `python -m bench.catalog_learn <thư mục mục lục>` (chỉ in số tổng hợp). Quét chỉ ghi ô trống của dòng mới, không lưu ảnh, không Save/Close (D-035)
+
 - Mở rộng: `vea/ai/` (Claude API, tắt mặc định; key trong Credential Manager; không gọi API thật khi test), `vea/reports/` (chỉ tạo file mới), `vea/files/` (xem trước, không ghi đè, không xóa hẳn)
 
 ## Quy ước Phase 3 (đã gặp lỗi thật)

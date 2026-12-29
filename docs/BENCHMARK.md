@@ -381,3 +381,9 @@ Dữ liệu tay: 70 ảnh từng từ (HAT2023, train split, giấy phép chưa 
 - Ở mức trường, chữ in, bộ chưa dùng huấn luyện (`held`, `thi`): số ký hiệu nhầm 1/18, ngày 1/18, trích yếu 0/21, **tên cơ quan 15/22 (68%) nên bị loại khỏi phạm vi**.
 - Chữ tay GIẢ LẬP (4 phông script, số/ngày): 11/13 giá trị đọc được bị đánh dấu; không giá trị nào thành “đủ tin”; 67/80 ô để trống (khi trống, người dùng thấy dải ảnh đầu trang).
 - Chưa đo trên biểu mẫu viết tay thật (số, ngày điền tay lên văn bản in): không có ảnh. Mọi con số trên chỉ là dấu hiệu.
+
+## G1–G3 hồ sơ làm việc (2026-12-29)
+- G1, 22 mục lục thật (chỉ đọc, chỉ số tổng hợp): tìm đúng dòng tiêu đề 22/22; nhận đủ 4 trường quét 22/22; 176 cột (số thứ tự 22, chữ 101, ngày 18, số nguyên 22, chọn-trong-danh-sách 13).
+- G2, phát lại 965 dòng thật (học trên nửa đầu, điền nửa sau, KHÔNG dùng OCR): trước-điền đúng 4.621/35.155 ký tự (13,1%); 535 ô điền đúng, 139 ô điền sai (20,6% số ô tự điền): cột chọn 61, tác giả 44, số nguyên 24, chữ 10. Mọi ô tự điền đều hiển thị để người dùng soát. Soát lỗi bảng trên 924 dòng thật báo 34 ngày, 4 số thứ tự, 2 số ký hiệu trùng (chưa xem từng chỗ, có thể là ngày ghi dở).
+- G3, đo lại 220 ảnh với bộ quy tắc dựng từ thư viện trường: 219/220 giống hệt; 1 ảnh `held` không quốc hiệu: số +1 đúng, ngày +1 sai (vẫn “cần xem”).
+- Chưa đo: ảnh camera thật qua toàn bộ luồng Lưu tạm → Excel; chỉ có kiểm thử tự động (Excel riêng, camera/OCR giả).
