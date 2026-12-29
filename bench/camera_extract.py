@@ -22,6 +22,7 @@ from vea.ocr import create_engine
 from vea.rules import combine, extract, load_rules
 from vea.rules.cli import boxes_image, describe
 from vea.rules.known import known_from_xlsx
+from vea.rules.handwriting import flag_handwriting
 from vea.rules.verify import verify
 
 
@@ -72,7 +73,7 @@ def main() -> None:
                 got.sort(key=lambda x: -x[0])
                 images = [Image.fromarray(f[:, :, ::-1].copy()) for _, f in got]
                 with ThreadPoolExecutor(len(images)) as pool:
-                    read = lambda i: verify(i, extract(engine.read(i), rules, known), rules, engine.read_line)
+                    read = lambda i: flag_handwriting(i, verify(i, extract(engine.read(i), rules, known), rules, engine.read_line), rules)
                     reads = list(pool.map(read, images))
                 print(f"--- {len(images)} khung {images[0].width}x{images[0].height}, độ nét "
                       + ", ".join(f"{s:.0f}" for s, _ in got) + f", {time.perf_counter() - started:.1f} giây")

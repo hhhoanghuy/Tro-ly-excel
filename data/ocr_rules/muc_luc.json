@@ -10,6 +10,9 @@
       "label": "Số, ký hiệu văn bản",
       "strict": true,
       "verify": true,
+      "detect_handwriting": true,
+      "verify_scales": [1.5, 2.0, 3.0],
+      "min_confidence": 0.9,
       "rules": [
         {"method": "regex", "zone": "number", "pattern": "S[ốôồổỗộoỐÔO6óòỏõọÓÒỎÕỌ]\\s*[:.;]?\\s*(\\d{1,5}[a-zđ]?(?:\\s*/\\s*\\d{4})?\\s*/\\s*[A-ZĐ][A-ZĐa-zđ]*(?:\\s*-\\s*[A-ZĐ][A-ZĐa-zđ0-9]*)*)"}
       ]
@@ -19,6 +22,7 @@
       "label": "Ngày tháng văn bản",
       "strict": true,
       "verify": true,
+      "detect_handwriting": true,
       "always_review": true,
       "review_reason": "chữ số ngày hay bị đọc nhầm",
       "rules": [

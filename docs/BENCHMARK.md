@@ -361,3 +361,23 @@ Tesseract (bản dữ liệu đi kèm bản cài): số hiệu 97,5%, ngày 75%,
 - Lần chấm đầu (cụm 2 chữ học được cũng được thay): 86 đúng, **22 làm hỏng**; tác giả 55, trích yếu 34. Đã siết (D-031), nên bộ `thi` đã bị dùng một lần để sửa: số "sau" hơi lạc quan.
 - Đọc lại lần hai trên `thi` lợi ít: ngày mất 9 giá trị đúng để bớt 3 sai, số mất 4 đúng, không bớt sai. Trên bộ phát triển (145 ảnh, cỡ phóng 2.0): số sai 17 → 4 (đúng 94 → 89), ngày sai 29 → 23 (đúng 73 → 62).
 - 7/15 văn bản `thi` cùng một trang với bộ học (Chi Lăng): chưa đại diện cho nguồn lạ. Chưa đo bằng camera.
+
+## Bước A, B (2026-12-29): văn phong mục lục, đọc lại số ký hiệu nhiều cỡ
+Đo trên 4 bộ ảnh dựng từ PDF (220 ảnh: `web`, `held`, `moi`, `thi`), đã dùng để viết quy tắc → không phải số tổng quát hóa; chưa đo bằng camera. Cột: đúng / sai / để trống.
+
+| Trường | Một lần đọc lại (cỡ 2) | Ba cỡ 1,5/2/3 + ngưỡng 0,9 |
+|---|---|---|
+| Số ký hiệu | 140 / 5 / 75 | 131 / 3 / 86 |
+| Ngày (không đổi) | 90 / 39 / 91 | 90 / 39 / 91 |
+
+- Không giá trị "đủ tin" nào sai. Hai cỡ (2+3) từng đo: 134 / 4 / 82; ba cỡ ít sai nhất nhưng mất thêm đúng. Đã chọn ba cỡ vì yêu cầu "không nhầm" cao hơn "ít phải gõ".
+- Chữ viết tay GIẢ LẬP (4 phông script, 10 ảnh/phông, không phải chữ tay thật): trước bước B có 1 số sai ở mức "đủ tin" (2348 đọc thành 248); sau bước B không còn giá trị sai nào ở mức "đủ tin".
+- Mục lục kèm theo (`--known`): tác giả không đổi giữa ba cấu hình (không mục lục / hồ sơ 53 / file viết đủ). Trích yếu: `thi` 40 / 27 ở cả ba sau khi sửa lỗi dùng chéo cột (trước khi sửa, hồ sơ 53 cho 36 / 31).
+
+## Bước C (2026-12-29): nhận biết chữ viết tay
+Dữ liệu tay: 70 ảnh từng từ (HAT2023, train split, giấy phép chưa rõ, chỉ cục bộ); 50 ảnh đủ lớn để tính đặc trưng. Chữ in: 8.008 từ cắt từ bộ `web` + `moi` (Tesseract, tin cậy ≥ 0,7).
+- Tesseract `vie` trên 70 từ tay: đúng 0%, 3% nếu bỏ qua dấu và hoa/thường, lỗi ký tự trung bình 87%, 36/70 không ra gì.
+- Bộ nhận biết, kiểm tra chéo 5 phần, AUC **0,91**. Ngưỡng 0 (đang dùng): bắt 86% từ tay (trong số 50 đã chấm; tính cả 20 ảnh quá nhỏ thì khoảng 61%), nhầm 11% từ in. Ngưỡng +1: 66% / 2,6%.
+- Ở mức trường, chữ in, bộ chưa dùng huấn luyện (`held`, `thi`): số ký hiệu nhầm 1/18, ngày 1/18, trích yếu 0/21, **tên cơ quan 15/22 (68%) nên bị loại khỏi phạm vi**.
+- Chữ tay GIẢ LẬP (4 phông script, số/ngày): 11/13 giá trị đọc được bị đánh dấu; không giá trị nào thành “đủ tin”; 67/80 ô để trống (khi trống, người dùng thấy dải ảnh đầu trang).
+- Chưa đo trên biểu mẫu viết tay thật (số, ngày điền tay lên văn bản in): không có ảnh. Mọi con số trên chỉ là dấu hiệu.

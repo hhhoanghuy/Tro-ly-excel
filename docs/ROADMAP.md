@@ -77,5 +77,8 @@ Giai đoạn 2 – bộ quy tắc: **đã cài (2026-12-05), chờ người dùn
 - [x] `vea/rules/` + `data/ocr_rules/muc_luc.json`, CLI, `tests/test_rules.py`, đo trên bộ phát triển và bộ giữ lại
 - [x] `bench.camera_extract`: thử trực tiếp 3 khung, không ghi Excel
 - [ ] Người dùng thử với văn bản thật qua camera
+- [x] (2026-12-29, D-032) Văn phong theo mục lục, sửa dấu theo từng cột, đọc lại số ký hiệu 3 cỡ phóng
+- [x] Chữ viết tay (bước C, D-033): cảnh báo + ảnh cắt, đã đo
+- [x] Ollama (bước D): quyết định không thử (D-034), chưa có số đo; mở lại khi có ảnh chữ tay thật
 - [ ] Giới hạn còn lại: sai dấu ở trích yếu; văn bản không có quốc hiệu (hợp đồng, biên bản kiểu khác, hóa đơn) chưa có quy tắc
 Các giai đoạn 3–7: chưa bắt đầu.

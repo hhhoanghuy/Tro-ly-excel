@@ -15,7 +15,7 @@ from pathlib import Path
 
 from ..ocr.types import OcrLine, OcrResult, Quad, bounds, rect_quad
 from .lexicon import Lexicon, apply_casing
-from .text import abbreviate, contains_like, key, name_case, squash, starts_like
+from .text import abbreviate, contains_like, expand, key, known_types, name_case, sentence_case, squash, starts_like, style_from_known
 
 DEFAULT_RULES = Path(__file__).resolve().parents[2] / "data" / "ocr_rules" / "muc_luc.json"
 OK, REVIEW, MISSING = "ok", "review", "missing"
@@ -32,6 +32,7 @@ class FieldValue:
     quad: Quad | None = None
     reasons: list[str] = field(default_factory=list)
     alternatives: list[str] = field(default_factory=list)
+    handwriting: bool = False          # vùng có vẻ viết tay (vea.rules.handwriting): luôn “cần xem”
 
 
 @dataclass
@@ -39,6 +40,7 @@ class Extraction:
     fields: dict[str, FieldValue]
     frame_id: str = ""
     notes: list[str] = field(default_factory=list)
+    header_band: Quad | None = None      # dải ngay dưới quốc hiệu nơi thường ghi số và ngày: để người dùng nhìn khi máy không đọc ra
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -111,6 +113,9 @@ def _split_motto(line: OcrLine) -> list[OcrLine]:
 
 
 class Layout:
+    style: dict = {}                                        # cách viết tên cơ quan theo bảng của người dùng (extract gán)
+    extra_types: tuple = ()                                 # loại tài liệu lấy thêm từ bảng của người dùng
+
     def __init__(self, result: OcrResult):
         # bỏ rác do gạch chân, viền giấy: độ tin quá thấp hoặc gần như không có chữ số
         self.lines = [l for raw in result.lines for l in _split_motto(raw) if l.confidence >= 0.3 and len(re.findall(r"\w", l.text)) >= 2]
@@ -119,13 +124,16 @@ class Layout:
         motto = [l for l in self.lines if contains_like(l.text, "cộng hòa xã hội chủ nghĩa", 80)
                  or contains_like(l.text, "độc lập tự do hạnh phúc", 80)]
         self.motto = motto[:2]
+        self.band: Quad | None = None
         self.zones: dict[str, list[OcrLine]] = {"all": self.lines, "number": [], "date": [], "agency": [], "under_number": [], "body": []}
         if not motto:
+            self.zones["body"] = self.lines[:12]            # trang không có quốc hiệu: chỉ thử tìm tên loại tài liệu ở đầu trang
             return
         left = min(bounds(l.quad)[0] for l in self.motto)
         top = min(bounds(l.quad)[1] for l in self.motto)
         bottom = max(bounds(l.quad)[3] for l in self.motto)
         near = [l for l in self.lines if top - 4 * self.h <= _center(l)[1] <= bottom + 7 * self.h and l not in self.motto]
+        self.band = rect_quad(0, bottom + 0.3 * self.h, result.width, bottom + 4 * self.h)
         left_side = [l for l in near if _center(l)[0] < left]
         number = [l for l in left_side if _NUMBER_LINE.match(l.text)][:1]
         self.zones["number"] = number
@@ -214,14 +222,17 @@ def _agency(spec, rule, layout, ruleset) -> FieldValue | None:
         else:
             groups[-1].append(text)
     table = ruleset.data.get("abbreviations", {})
+    if layout.style.get("abbreviate") is False:             # bảng của người dùng viết đủ “Ủy ban nhân dân …”
+        table = {}
     keep = set(table.values())
-    value = "\n".join(name_case(abbreviate(" ".join(g), table), keep) for g in groups)
+    case = sentence_case if layout.style.get("case") == "sentence" else name_case
+    value = "\n".join(case(abbreviate(" ".join(g), table), keep) for g in groups)
     return _found(spec, value, lines, ["viết hoa tự suy từ chữ in hoa"])
 
 
 def _title(spec, rule, layout, ruleset) -> FieldValue | None:
     lines = layout.zones.get(rule.get("zone", "body"), [])
-    types = sorted(ruleset.data.get("document_types", []), key=len, reverse=True)
+    types = sorted({*ruleset.data.get("document_types", []), *layout.extra_types}, key=len, reverse=True)
     for i, line in enumerate(lines[:6]):                    # tên loại văn bản nằm ngay dưới phần đầu trang
         letters = [c for c in line.text if c.isalpha()]
         if not letters or sum(c.isupper() for c in letters) < 0.8 * len(letters):
@@ -240,6 +251,7 @@ def _title(spec, rule, layout, ruleset) -> FieldValue | None:
             if (len(body) >= ruleset.data.get("title_max_lines", 5) or gap > 2.0 * layout.h
                     or (body and gap > max(0.7 * layout.h, 2.0 * usual))          # đoạn thân cách xa hơn hẳn
                     or (body and re.search(r"\w{3,}\)?\.$", body[-1].text.strip()))  # trích yếu đã kết thúc bằng dấu chấm
+                    or _NUMBER_LINE.match(nxt.text)
                     or any(starts_like(nxt.text, s, 88) for s in ruleset.data.get("title_stops", []))):
                 break
             if body:
@@ -268,16 +280,19 @@ _RUN = {"regex": _regex, "keyword": _keyword, "date": _date, "agency": _agency, 
 
 
 # ---------------------------------------------------------------- đối chiếu với giá trị đã có
-def _match_known(value: FieldValue, known: list[str]) -> None:
-    """Sửa dấu/viết hoa theo cách đã viết trong bảng, từng dòng. Chỉ khi khóa bỏ dấu TRÙNG KHÍT và duy nhất."""
+def _match_known(value: FieldValue, known: list[str], table: dict[str, str] | None = None) -> bool:
+    """Sửa dấu/viết hoa theo cách đã viết trong bảng, từng dòng. Chỉ khi khóa bỏ dấu TRÙNG KHÍT và duy nhất.
+
+    Khóa so khớp đã đổi viết tắt thành viết đủ: “UBND Huyện X” và “Ủy ban nhân dân huyện X” là cùng một cơ quan."""
+    table = table or {}
     forms: dict[str, set[str]] = {}
     for entry in known:
         for part in [entry, *entry.split("\n")]:
             if part.strip():
-                forms.setdefault(key(part), set()).add(part.strip())
+                forms.setdefault(key(expand(part, table)), set()).add(part.strip())
     changed, unknown, out = False, False, []
     for part in value.value.split("\n"):
-        found = forms.get(key(part), set())
+        found = forms.get(key(expand(part, table)), set())
         if len(found) == 1:
             new = next(iter(found))
             changed |= new.casefold() != part.casefold()
@@ -307,7 +322,8 @@ def _fix_marks(value: FieldValue, lexicon: Lexicon) -> None:
 def extract(result: OcrResult, ruleset: RuleSet, known: dict[str, list[str]] | None = None) -> Extraction:
     """`known`: {mã trường: các giá trị đã có trong bảng} để viết đúng tên cơ quan và làm từ điển sửa dấu."""
     layout = Layout(result)
-    lexicon = ruleset.lexicon(tuple(v for values in (known or {}).values() for v in values))
+    layout.style = style_from_known((known or {}).get("tac_gia", []))
+    layout.extra_types = tuple(known_types((known or {}).get("trich_yeu", [])))
     notes = [] if layout.motto else ["không thấy quốc hiệu/tiêu ngữ: không xác định được vị trí các trường đầu trang"]
     out: dict[str, FieldValue] = {}
     for spec in ruleset.data["fields"]:
@@ -319,11 +335,11 @@ def extract(result: OcrResult, ruleset: RuleSet, known: dict[str, list[str]] | N
         if value is None:
             value = FieldValue(spec["id"], spec["label"], reasons=["không tìm thấy"])
         else:
-            from_table = bool(known and known.get(spec["id"])) and _match_known(value, known[spec["id"]])
+            from_table = bool(known and known.get(spec["id"])) and _match_known(value, known[spec["id"]], ruleset.data.get("abbreviations", {}))
             if not from_table:                              # bảng của người dùng đã khớp trọn thì không sửa thêm
-                if spec.get("fix_marks"):
-                    _fix_marks(value, lexicon)
-                if spec.get("fix_case"):
+                if spec.get("fix_marks"):                  # chỉ dùng giá trị của chính cột này: “Đông Nam Á” ở cột tác giả từng sửa “năm” thành “nam” trong trích yếu
+                    _fix_marks(value, ruleset.lexicon(tuple((known or {}).get(spec["id"], ()))))
+                if spec.get("fix_case") and layout.style.get("case") != "sentence":
                     value.value = apply_casing(value.value, ruleset.phrases)
             if spec.get("always_review"):
                 value.status = REVIEW
@@ -333,4 +349,4 @@ def extract(result: OcrResult, ruleset: RuleSet, known: dict[str, list[str]] | N
                 value.status = REVIEW
                 value.reasons.append(f"độ tin cậy thấp ({value.confidence:.2f})")
         out[spec["id"]] = value
-    return Extraction(out, result.frame_id, notes)
+    return Extraction(out, result.frame_id, notes, layout.band)

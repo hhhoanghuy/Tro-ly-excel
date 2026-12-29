@@ -9,6 +9,7 @@ from collections import Counter
 from dataclasses import replace
 
 from .engine import MISSING, OK, REVIEW, Extraction, FieldValue, RuleSet
+from .handwriting import REASON
 
 
 def combine(reads: list[Extraction], ruleset: RuleSet) -> Extraction:
@@ -45,5 +46,11 @@ def combine(reads: list[Extraction], ruleset: RuleSet) -> Extraction:
         elif result.status == OK and len(found) < len(reads):
             result.status = REVIEW
             result.reasons.append(f"chỉ {len(found)}/{len(reads)} khung đọc được")
+        if any(v.handwriting for v in found):               # một khung thấy chữ tay là đủ: không bao giờ “đủ tin”
+            result.handwriting = True
+            if result.status == OK:
+                result.status = REVIEW
+            if REASON not in result.reasons:
+                result.reasons.append(REASON)
         out[spec["id"]] = result
-    return Extraction(out, "", list(dict.fromkeys(note for r in reads for note in r.notes)))
+    return Extraction(out, "", list(dict.fromkeys(note for r in reads for note in r.notes)), reads[0].header_band)

@@ -1,6 +1,6 @@
-"""Đọc LẠI riêng dòng chứa số ký hiệu / ngày (cắt, phóng to) và chỉ tin khi hai lần đọc khớp nhau.
+"""Đọc LẠI riêng dòng chứa số ký hiệu / ngày (cắt, phóng to) và chỉ tin khi các lần đọc khớp nhau.
 
-Hai lần đọc khác nhau → để trống, đưa cả hai cho người dùng chọn. Đọc lại không ra → giữ giá trị nhưng “cần xem”.
+Cỡ phóng lấy từ `verify_scales` của trường (mặc định một lần ở cỡ 2.0). Các lần đọc khác nhau → để trống, đưa các phương án cho người dùng chọn. Đọc lại không ra → giữ giá trị nhưng “cần xem”.
 Hai lần đọc dùng cùng một bộ OCR nên vẫn có thể cùng sai: khớp nhau KHÔNG phải là bảo đảm đúng.
 """
 from __future__ import annotations
@@ -12,15 +12,15 @@ from PIL import Image
 from ..ocr.types import OcrLine, OcrResult, bounds, rect_quad
 from .engine import MISSING, REVIEW, Extraction, FieldValue, Layout, RuleSet, _RUN
 
-SCALE = 2.0
+SCALES = (2.0,)       # mặc định; từng trường đặt `verify_scales` trong file quy tắc
 
 
-def _crop(image: Image.Image, value: FieldValue) -> Image.Image:
+def _crop(image: Image.Image, value: FieldValue, scale: float) -> Image.Image:
     left, top, right, bottom = bounds(value.quad)
     pad = 0.35 * (bottom - top)
     part = image.convert("L").crop((max(0, int(left - 2 * pad)), max(0, int(top - pad)),
                                      min(image.width, int(right + 2 * pad)), min(image.height, int(bottom + pad))))
-    return part.resize((max(1, round(part.width * SCALE)), max(1, round(part.height * SCALE))), Image.LANCZOS)
+    return part.resize((max(1, round(part.width * scale)), max(1, round(part.height * scale))), Image.LANCZOS)
 
 
 def _parse(spec: dict, rule: dict, text: str, ruleset: RuleSet) -> str:
@@ -39,13 +39,15 @@ def verify(image: Image.Image, extraction: Extraction, ruleset: RuleSet, read_li
         value = extraction.fields[spec["id"]]
         if value.status == MISSING or value.quad is None:
             continue
-        text = read_line(_crop(image, value))
-        again = next((v for v in (_parse(spec, rule, text, ruleset) for rule in spec["rules"]) if v), "")
-        if not again:
-            value.status = REVIEW
-            value.reasons.append("đọc lại lần hai không ra")
-        elif again.casefold() != value.value.casefold():
-            value.alternatives = sorted({value.value, again, *value.alternatives})
+        agains = []
+        for scale in spec.get("verify_scales", SCALES):
+            text = read_line(_crop(image, value, scale))
+            agains.append(next((v for v in (_parse(spec, rule, text, ruleset) for rule in spec["rules"]) if v), ""))
+        if len({a.casefold() for a in agains if a} | {value.value.casefold()}) > 1:   # có lần đọc cho giá trị khác
+            value.alternatives = sorted({value.value, *(a for a in agains if a), *value.alternatives})
             value.value, value.status = "", MISSING
-            value.reasons = ["hai lần đọc khác nhau, không tự chọn"]
+            value.reasons = ["các lần đọc lại khác nhau, không tự chọn"]
+        elif not all(agains):
+            value.status = REVIEW
+            value.reasons.append("đọc lại không ra")
     return extraction

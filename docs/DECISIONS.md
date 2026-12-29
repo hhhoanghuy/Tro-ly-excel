@@ -203,3 +203,22 @@ Giới hạn: chưa chạy trên file GPMB thật bằng giọng nói; câu "Bá
 - Không huấn luyện mô hình. `bench.build_lexicon` gom cụm 2–3 chữ từ lớp chữ PDF (≥ 3 văn bản, ≥ 2 trang nguồn) → `data/ocr_rules/cum_tu_hoc.txt`. Không đọc bộ chấm.
 - Cụm 2 chữ học được chỉ để nhận ra chữ đúng/nhập nhằng; cụm 3 chữ mới được thay. Danh sách soạn tay và mục lục của người dùng được thay như D-030.
 - `vea/rules/verify.py`: số ký hiệu và ngày được cắt riêng, phóng 2× đọc lại; hai lần khác nhau → để trống, đưa phương án; đọc lại không ra → "cần xem". Chấp nhận mất một số giá trị đúng để bớt giá trị sai.
+
+## D-032: Theo văn phong mục lục; sửa dấu theo từng cột; đọc lại số ký hiệu nhiều cỡ (2026-12-29)
+- **Văn phong mục lục:** từ cột Tác giả suy ra viết tắt/viết đủ ("UBND" hay "Ủy ban nhân dân") và kiểu viết hoa ("Huyện"/"huyện"). Đối chiếu coi hai kiểu là một tên. Từ cột Trích yếu lấy các loại văn bản xuất hiện ≥ 2 lần để nhận tiêu đề khi trang không có quốc hiệu (luôn "cần xem"). Số liệu từ 24 mục lục thật: 29% dòng là văn bản có số ký hiệu, 70% là hồ sơ đấu giá/biên bản/giấy ủy quyền gần như không có số; phần lớn file viết đủ tên cơ quan, chỉ file 53 viết tắt.
+- **Sửa dấu theo từng cột:** mỗi trường chỉ dùng giá trị của đúng cột đó. Lý do: “Đông Nam Á” ở cột Tác giả của mục lục 53 làm “lao động năm 2024” thành “nam” trong trích yếu (bộ `thi`, trích yếu đúng 40 → 36). Có test giữ lại.
+- **Đọc lại số ký hiệu ở 3 cỡ phóng (1,5/2/3)**, đặt qua `verify_scales` trong file quy tắc; chỉ tin khi mọi lần khớp. Ngưỡng tin cậy số ký hiệu 0,9. Ngày giữ một lần ở cỡ 2 (ngày vốn luôn "cần xem").
+- Số liệu và giới hạn: xem BENCHMARK.md mục “Bước A, B (2026-12-29)”.
+
+## D-033: Chữ viết tay – chỉ cảnh báo và cho nhìn ảnh, không cố đọc (2026-12-29)
+- Đo trước khi làm: Tesseract `vie` đọc đúng 0% trên 70 từ viết tay thật (HAT2023, tải từ Hugging Face, chỉ dùng đo cục bộ), 36/70 không ra gì. Vì vậy không ép bộ đọc hiện tại đọc chữ tay.
+- `vea/rules/handwriting.py`: nhận biết vùng có vẻ viết tay bằng đặc trưng hình dạng nét (hồi quy logistic nhỏ, trọng số `data/ocr_rules/chu_tay.json`, huấn luyện bằng `bench.hand_fit`). Không thêm thư viện (OpenCV/NumPy/SciPy đã có). Giá trị bị đánh dấu luôn “cần xem” (không bao giờ “đủ tin”), kèm lý do; một khung thấy chữ tay là đủ (consensus).
+- Chỉ áp dụng cho trường có `detect_handwriting` (số ký hiệu, ngày): đo trên chữ in, bộ này nhầm 68% ở tên cơ quan (chữ hoa đậm, hai dòng) nên không dùng ở đó.
+- Hiển thị: ảnh có hộp được nối thêm dải ảnh cắt của vùng bị đánh dấu. Khi số hoặc ngày TRỐNG (trường hợp thường gặp với chữ tay), hiện ảnh cắt **dải đầu trang** dưới quốc hiệu để người dùng nhìn và nhập. Dải chỉ là vùng gợi ý, không khẳng định có chữ tay.
+- Nhập chữ tay bằng giọng nói: dùng luồng nhập ô sẵn có (STT + xác nhận); chưa thêm gì ở bước này.
+- Giới hạn: bỏ sót vẫn có; dữ liệu huấn luyện nhỏ (50 từ tay, từng từ chứ không phải biểu mẫu).
+
+## D-034: Không thử Ollama / mô hình ảnh để đọc chữ tay (2026-12-29)
+- Quyết định theo dự đoán, KHÔNG có số đo: chưa cài, chưa chạy mô hình nào.
+- Lý do: (1) giá trị chữ tay vốn luôn “cần xem” và người dùng phải nhìn ảnh cắt, nên mô hình chỉ tiết kiệm công gõ, không giảm bước soát; (2) mô hình hay điền chữ “hợp lý” nên dễ khiến người dùng xác nhận nhầm, trái yêu cầu “không nhầm”; (3) máy: RAM trống dưới 2 GB khi Docker/WSL và BlueStacks chạy, GPU 3 GB đã dùng 2 GB nên phải chạy CPU, ước 10–40 giây một ảnh (chưa đo) so với vài giây khi đọc bằng giọng; (4) số đo công khai duy nhất tìm được: mô hình VLM 1,2B tinh chỉnh cho chữ tay tiếng Việt đạt lỗi ký tự 22%, khớp nguyên chuỗi 5%.
+- Mở lại khi: có ảnh biểu mẫu viết tay thật của người dùng (số/ngày điền tay) để đo, và máy còn ≥ 6 GB RAM trống thường xuyên.

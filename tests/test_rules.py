@@ -226,3 +226,86 @@ def test_learned_two_word_phrases_never_replace_a_word():
     lexicon = Lexicon([], learned=["quản lý", "trong năm"])
     assert lexicon.fix("quận ly") == "quận ly"
     assert Lexicon([], learned=["thu hồi đất"]).fix("thu hỏi đát") == "thu hồi đất"      # đủ 3 chữ thì được
+
+
+FULL_STYLE = {"tac_gia": ["Ủy ban nhân dân huyện Đông Anh", "Công ty đấu giá hợp danh Ví Dụ", "Trung tâm phát triển quỹ đất"]}
+SHORT_STYLE = {"tac_gia": ["UBND Huyện Đông Anh", "UBND Huyện Đông Anh\nBan QLDA ĐTXD"]}
+
+
+def test_style_follows_the_catalogue_that_writes_names_in_full():
+    got = extract(page(agency=("ỦY BAN NHÂN DÂN", "HUYỆN CHI LĂNG")), RULES, FULL_STYLE).fields["tac_gia"]
+    assert got.value == "Ủy ban nhân dân huyện Chi Lăng" and got.status == "review"
+
+
+def test_style_follows_the_catalogue_that_abbreviates():
+    got = extract(page(agency=("ỦY BAN NHÂN DÂN", "HUYỆN CHI LĂNG")), RULES, SHORT_STYLE).fields["tac_gia"]
+    assert got.value == "UBND Huyện Chi Lăng"
+
+
+def test_known_agency_matches_across_abbreviation_styles():
+    ocr = page(agency=("ỦY BAN NHÂN DÂN", "HUYỆN ĐÔNG ANH"))
+    assert extract(ocr, RULES, FULL_STYLE).fields["tac_gia"].value == "Ủy ban nhân dân huyện Đông Anh"
+    assert extract(ocr, RULES, SHORT_STYLE).fields["tac_gia"].value == "UBND Huyện Đông Anh"
+
+
+def test_without_a_catalogue_the_default_style_is_unchanged():
+    assert values(page())["tac_gia"] == "UBND Huyện Chi Lăng"
+
+
+def test_page_without_motto_gets_a_reviewed_title_from_the_catalogue_types():
+    result = OcrResult([line("BIÊN BẢN XÁC NHẬN", 400, 100), line("Trúng đấu giá quyền sử dụng đất", 400, 140),
+                        line("Số: 12/BB", 400, 260)], 800, 600, "gia")
+    known = {"trich_yeu": ["Biên bản xác nhận\nTrúng đấu giá A", "Biên bản xác nhận\nTrúng đấu giá B"]}
+    got = extract(result, RULES, known).fields["trich_yeu"]
+    assert got.value == "Biên bản xác nhận\nTrúng đấu giá quyền sử dụng đất" and got.status == "review"
+    assert extract(result, RULES, known).fields["so_ky_hieu"].status == "missing"
+
+
+def test_author_column_values_do_not_rewrite_the_title():
+    """Mục lục 53 có “Đông Nam Á” ở cột tác giả; trích yếu “lao động năm 2024” từng bị sửa thành “nam” (đo 2026-12-29)."""
+    known = {"tac_gia": ["UBND Huyện Đông Anh", "Ban quản lý dự án Đông Nam Á"], "trich_yeu": []}
+    result = page(subject=("Về việc khen thưởng người lao động năm 2024",))
+    assert "động năm 2024" in values(result, known)["trich_yeu"]
+
+
+class _AlwaysHand:
+    threshold = 0.0
+
+    def is_handwriting(self, gray):
+        return True
+
+
+def test_handwriting_flag_blocks_ok_and_is_limited_to_watched_fields():
+    from PIL import Image
+    from vea.rules.handwriting import REASON, flag_handwriting
+    ex = extract(page(), RULES)
+    assert ex.fields["so_ky_hieu"].status == "ok"
+    flag_handwriting(Image.new("RGB", (1200, 1600), "white"), ex, RULES, _AlwaysHand())
+    assert ex.fields["so_ky_hieu"].status == "review" and ex.fields["so_ky_hieu"].handwriting
+    assert REASON in ex.fields["so_ky_hieu"].reasons and ex.fields["ngay"].handwriting
+    assert not ex.fields["tac_gia"].handwriting and not ex.fields["trich_yeu"].handwriting     # tên cơ quan: bộ này nhầm 68% chữ in
+
+
+def test_handwriting_flag_survives_frame_consensus():
+    from PIL import Image
+    from vea.rules.handwriting import flag_handwriting
+    reads = [extract(page(frame_id=str(i)), RULES) for i in range(3)]
+    flag_handwriting(Image.new("RGB", (1200, 1600), "white"), reads[1], RULES, _AlwaysHand())
+    merged = combine(reads, RULES).fields["so_ky_hieu"]
+    assert merged.handwriting and merged.status == "review"
+
+
+def test_missing_detector_file_does_not_block_extraction(tmp_path):
+    from vea.rules.handwriting import load_detector
+    assert load_detector(tmp_path / "khong_co.json") is None
+
+
+def test_header_band_sits_under_the_motto_and_the_crop_strip_is_added():
+    from PIL import Image
+    from vea.rules.cli import boxes_image
+    result = page(number=None, date=None)                       # số và ngày để trống → người dùng cần nhìn ảnh
+    ex = extract(result, RULES)
+    assert ex.header_band is not None and ex.header_band[0][1] > 80 + 24      # dưới dòng quốc hiệu
+    image = Image.new("RGB", (1200, 1600), "white")
+    assert boxes_image(image, ex).height > image.height                       # có dải ảnh cắt ở dưới
+    assert boxes_image(image, extract(page(), RULES)).height == image.height  # đủ số và ngày: không thêm gì

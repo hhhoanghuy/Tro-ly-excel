@@ -38,6 +38,8 @@
 
 - Rút trường: `vea/rules/` + `data/ocr_rules/*.json`; đo `bench.rules_eval` (`bench.ocr_web --set web|held|moi|thi` dựng ảnh; `bench.build_lexicon` gom cụm từ; cả bốn bộ đã dùng để sửa: đo tiến bộ thật cần tập mới). Dựng PDF phải gọi `init_forms()` + `may_draw_forms=True`, nếu không mất số/ngày ký số
 
+- Chữ viết tay: `vea/rules/handwriting.py` (chỉ cảnh báo + ảnh cắt, không đọc chữ tay; D-033); huấn luyện lại `python -m bench.hand_fit --hand testdata/ocr/tay/hat --write` (ảnh tay chỉ cục bộ). Mỗi trường chỉ dùng giá trị của đúng cột mục lục để sửa dấu (D-032)
+
 - Mở rộng: `vea/ai/` (Claude API, tắt mặc định; key trong Credential Manager; không gọi API thật khi test), `vea/reports/` (chỉ tạo file mới), `vea/files/` (xem trước, không ghi đè, không xóa hẳn)
 
 ## Quy ước Phase 3 (đã gặp lỗi thật)
