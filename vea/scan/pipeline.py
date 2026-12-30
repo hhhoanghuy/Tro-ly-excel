@@ -31,7 +31,7 @@ class Scanner:
         self.ruleset = profile.ruleset()
         if engine is None:
             from ..ocr import create_engine
-            engine = create_engine("tesseract")
+            engine = create_engine("tesseract", small_text=float(profile.options.get("small_text", 0) or 0))
         self.engine = engine
         self.known = self._known()
 

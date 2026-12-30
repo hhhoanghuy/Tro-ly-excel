@@ -113,3 +113,39 @@ def test_underline_read_as_a_word_does_not_join_two_columns():
     tsv = "\n".join(["header", row(1, 0, "DÂN"), row(2, 130, "_"), row(3, 260, "CỘNG")])
     assert [l.text for l in parse_tsv(tsv)] == ["DÂN", "CỘNG"]
 
+
+
+def _line(text, top, bottom):
+    from vea.ocr.types import OcrLine, rect_quad
+    return OcrLine(text, rect_quad(0, top, 300, bottom), 0.9)
+
+
+def test_small_text_is_decided_by_the_median_height_of_long_lines_only():
+    from vea.ocr.engines import is_small_text, median_line_height
+    lines = [_line("Số: 225/QĐ-UBND", 0, 20), _line("Về việc phê duyệt kế hoạch", 40, 60), _line("Kính gửi", 80, 140)]
+    assert median_line_height(lines) == 20                  # dòng ngắn ("Kính gửi", tiêu đề lớn) không kéo trung vị
+    assert is_small_text(lines, 23) and not is_small_text(lines, 20)
+    assert median_line_height([]) == 0 and not is_small_text([], 23)           # không có dòng nào → không phóng
+
+
+def test_small_text_page_is_reread_enlarged_and_boxes_stay_in_original_pixels(tesseract):
+    font_path = Path("C:/Windows/Fonts/times.ttf")
+    if not font_path.exists():
+        pytest.skip("không có phông Times")
+    image = Image.new("RGB", (900, 120), "white")
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.truetype(str(font_path), 17)           # dòng cao ~20 px
+    draw.text((30, 20), "Về việc phê duyệt kế hoạch lựa chọn", font=font, fill="black")
+    draw.text((30, 70), "Số: 225/QĐ-UBND ngày tháng năm", font=font, fill="black")
+    plain = tesseract.read(image)
+    assert plain.notes == []                                # mặc định không phóng
+    auto = TesseractEngine(small_text=23).read(image)
+    assert auto.notes and "2×" in auto.notes[0]
+    assert len(auto.lines) == 2
+    for line, y in zip(auto.lines, (20, 70)):
+        ink = draw.textbbox((30, y), line.text, font=font)
+        _, top, _, bottom = bounds(line.quad)
+        assert abs(top - ink[1]) <= 8 and abs(bottom - ink[3]) <= 8
+    big = Image.new("RGB", (900, 200), "white")             # chữ đủ lớn thì không đọc lại
+    ImageDraw.Draw(big).text((30, 40), "Về việc phê duyệt kế hoạch", font=ImageFont.truetype(str(font_path), 44), fill="black")
+    assert TesseractEngine(small_text=23).read(big).notes == []

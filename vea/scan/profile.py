@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 LOCAL_DIR = ROOT / "data" / "profiles_local"
 SHIPPED_DIR = ROOT / "data" / "profiles"
 
-DEFAULT_OPTIONS = {"camera": 0, "frames": 3, "seconds": 1.5, "scan_key": "pause", "recheck": True}
+DEFAULT_OPTIONS = {"camera": 0, "frames": 3, "seconds": 1.5, "scan_key": "pause", "recheck": True,
+                   "small_text": 23}      # dòng chữ cao dưới 23 px thì đọc lại phóng 2× (0 = tắt); đã đo, xem BENCHMARK
 
 
 @dataclass

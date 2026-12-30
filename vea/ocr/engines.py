@@ -97,11 +97,25 @@ def reading_order(lines: list[OcrLine]) -> list[OcrLine]:
     return [line for row in rows for line in sorted(row, key=lambda l: bounds(l.quad)[0])]
 
 
+def median_line_height(lines: list[OcrLine], min_chars: int = 8) -> float:
+    """Chiều cao trung vị (điểm ảnh) của các dòng đủ dài; 0 nếu không có dòng nào."""
+    heights = sorted(bounds(l.quad)[3] - bounds(l.quad)[1] for l in lines if len(l.text.strip()) >= min_chars)
+    return heights[len(heights) // 2] if heights else 0.0
+
+
+def is_small_text(lines: list[OcrLine], limit: float) -> bool:
+    height = median_line_height(lines)
+    return 0 < height < limit
+
+
 class TesseractEngine:
     name = "tesseract"
 
     def __init__(self, lang: str = "vie", psm: int = 3, scale: float = 1.0, timeout: float = 60.0, thresholding: int = 2,
-                 tessdata: str | None = None):
+                 tessdata: str | None = None, small_text: float = 0.0, small_scale: float = 2.0):
+        # small_text > 0: trung vị chiều cao dòng dưới ngưỡng này (điểm ảnh) → đọc lại ở small_scale.
+        # Đã đo: chỉ ảnh có chữ nhỏ được lợi; phóng cố định làm hỏng ảnh mờ.
+        self.small_text, self.small_scale = small_text, small_scale
         self.tessdata = find_tessdata(lang) if tessdata is None else tessdata      # "" = dữ liệu đi kèm bản cài Tesseract
         self.thresholding = thresholding      # 2 = Sauvola (thích nghi, chịu được sáng không đều); 0 = Otsu toàn trang
         self.exe, self.lang, self.psm, self.scale, self.timeout = find_tesseract(), lang, psm, scale, timeout
@@ -128,13 +142,19 @@ class TesseractEngine:
         """Đọc một ảnh chỉ có MỘT dòng chữ."""
         return " ".join(w.text for line in parse_tsv(self.tsv(image.convert("L"), 7)) for w in line.words)
 
+    def _read_at(self, image: Image.Image, scale: float) -> list[OcrLine]:
+        source = image.convert("L")
+        if scale != 1.0:
+            source = source.resize((round(image.width * scale), round(image.height * scale)), Image.LANCZOS)
+        return parse_tsv(self.tsv(source, self.psm), scale)
+
     def read(self, image: Image.Image) -> OcrResult:
         started = time.perf_counter()
-        source = image.convert("L")
-        if self.scale != 1.0:
-            source = source.resize((round(image.width * self.scale), round(image.height * self.scale)), Image.LANCZOS)
-        lines = parse_tsv(self.tsv(source, self.psm), self.scale)
-        return OcrResult(lines, image.width, image.height, self.name, time.perf_counter() - started)
+        lines, notes = self._read_at(image, self.scale), []
+        if self.small_text and self.scale == 1.0 and is_small_text(lines, self.small_text):
+            lines = self._read_at(image, self.small_scale)
+            notes.append(f"chữ nhỏ (dòng cao dưới {self.small_text:g} px): đọc lại ở {self.small_scale:g}×")
+        return OcrResult(lines, image.width, image.height, self.name, time.perf_counter() - started, notes=notes)
 
 
 # ---------------------------------------------------------------- RapidOCR
