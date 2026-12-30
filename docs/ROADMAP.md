@@ -85,4 +85,5 @@ Các giai đoạn 3–7: chưa bắt đầu.
 - [x] Hồ sơ làm việc (D-035): `vea/catalog` (mẫu mục lục, học từ .xlsx, điền/soát dòng), `vea/scan` (hồ sơ, camera, ghi dòng), cửa sổ Quét văn bản + hộp cấu hình; 600 test đạt. Chờ người dùng thử bằng camera thật.
 - [x] Dạy bằng ví dụ: kéo khung chọn vùng trong hộp cấu hình (`vea/scan/teach.py`).
 - [ ] Đo hợp đồng/biên bản/giấy ủy quyền/hóa đơn: KHÔNG làm được bằng dữ liệu công khai (2026-12-29). Tìm trên web chỉ ra mẫu để trống (số, ngày chưa điền) hoặc file Google Docs/Word, gần như không có bản đã ký, đã điền. Không dùng mẫu trống để báo số đo. Cần vài văn bản thật của người dùng (đã che thông tin nhạy cảm) hoặc bỏ qua; đến lúc đó các trường loai_van_ban/dia_danh/kinh_gui vẫn ghi “chưa đo”.
-- [ ] Đo ảnh camera thật (cần ảnh thật của người dùng).
+- [x] (2026-12-30, D-037) Phóng ảnh theo cỡ chữ (đã áp dụng); nắn ảnh nghiêng (đã đo, chưa áp dụng); tessdata_best (đã đo, không dùng); công cụ `bench.keystrokes`
+- [ ] Đo ảnh camera thật (cần ảnh thật của người dùng): để chỉnh ngưỡng 23 px và quyết định nắn ảnh nghiêng.

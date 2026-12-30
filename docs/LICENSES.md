@@ -100,7 +100,7 @@ Xác minh: **meta** = metadata gói đã cài · **file** = file LICENSE/COPYING
 | shapely 2.2.0 / pyclipper 1.4.0 / omegaconf | code | BSD-3 / MIT / BSD | metadata | chỉ `.venv_ocr` |
 | tqdm / requests / PyYAML / colorlog / six / protobuf / flatbuffers | code | MPL-2.0+MIT / Apache-2.0 / MIT / MIT / MIT / BSD-3 / Apache-2.0 | metadata | chỉ `.venv_ocr` |
 | pypdfium2 5.15.2 | code | BSD-3-Clause, Apache-2.0 (kèm license thư viện phụ thuộc) | metadata | `bench.ocr_web` (`.venv_ocr`) |
-| Dữ liệu `vie` tessdata_best (12 MB, tùy chọn, không nằm trong Git) | model | Apache-2.0 theo kho tessdata_best – **[CXM]**, chưa đọc | github.com/tesseract-ocr/tessdata_best | thử nghiệm |
+| Dữ liệu `vie` tessdata_best (12,4 MB, đã tải về `models/`, không nằm trong Git, đã đo và KHÔNG dùng: D-037) | model | Apache-2.0 – đã đọc LICENSE và README của kho (2026-12-30); chưa đọc nguồn huấn luyện của đúng file | github.com/tesseract-ocr/tessdata_best | đã đo, không dùng |
 | 15 văn bản trên cổng cơ quan nhà nước (không nằm trong Git, chỉ lưu URL và đáp án) | data | **[CXM]** | URL trong `data/testset/ocr_web.json` | chỉ đo nội bộ |
 
 ## Dữ liệu: văn bản hành chính công khai (2026-12-05)

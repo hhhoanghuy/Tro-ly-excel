@@ -237,3 +237,10 @@ Giới hạn: chưa chạy trên file GPMB thật bằng giọng nói; câu "Bá
 - Mặc định hồ sơ “Mẫu 8 cột”: viết đủ, hoa chữ đầu câu (“Ủy ban nhân dân huyện X”), theo 22 mục lục thật (161 dòng viết đủ, 10 dòng “UBND”). `Uỷ` → `Ủy` (không dòng thật nào viết “Uỷ”); OCR trả dấu rời (NFD) được đưa về NFC trước khi so từ điển.
 - Còn lại: OCR đọc sai dấu (“PHÓ”, “Hái An”) vẫn sai nhưng có ⚠.
 
+
+## D-037: Phóng ảnh theo cỡ chữ; chưa nắn ảnh nghiêng; không dùng tessdata_best (2026-12-30)
+- Đo bằng số ký tự người dùng phải gõ/sửa (bench.keystrokes), không chỉ đếm đúng/sai: người chỉnh lý hồ sơ mất thời gian nhất ở gõ trích yếu (70% ký tự).
+- Áp dụng: `TesseractEngine(small_text=23)`: trung vị chiều cao dòng (dòng ≥ 8 ký tự) dưới 23 px thì đọc lại phóng 2×; bật mặc định cho luồng quét qua tùy chọn hồ sơ `small_text` (0 = tắt). Lý do không phóng cố định: làm ảnh mờ tệ đi (136 → 372). Tọa độ vẫn tính theo ảnh gốc (có test).
+- Rủi ro đã biết: ngưỡng 23 px chọn từ chính bộ ảnh đo (dựng từ PDF). Camera ở khoảng cách khác có thể cần ngưỡng khác; chỉ phép thử bằng khung hình thật mới biết. Mở lại khi có số đo camera.
+- Chưa áp dụng: dò trang giấy và nắn thẳng (B). Trên ảnh dựng giảm 43% ký tự phải sửa của kiểu nghiêng nhưng đó là trường hợp dễ nhất của dò trang; dò sai trên ảnh thật có thể cắt mất đầu trang (mất dữ liệu im lặng). Điều kiện mở lại: có khung hình camera thật; khi áp dụng phải có chốt chặn (không đủ tin → giữ ảnh gốc).
+- Không dùng: `tessdata_best` (kém hơn và chậm hơn trên bộ đo). Tệp tải về nằm ở `models/tessdata_best/` (Git bỏ qua); chọn lại bằng biến `VEA_TESSDATA` hoặc `--tessdata` nếu muốn thử.

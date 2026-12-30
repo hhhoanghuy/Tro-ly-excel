@@ -61,6 +61,12 @@ Toàn luồng (OCR thật, Excel riêng), 22 văn bản chưa dùng để viết
 - **Tên cơ quan mặc định** nay là "Ủy ban nhân dân huyện X" (trước là "UBND"); chuẩn hóa "Uỷ"→"Ủy", đưa dấu rời (NFD) của OCR về NFC.
 - **Camera trả khung đen** không còn bị quét ra kết quả trống: báo rõ lý do.
 
+## 5b. Thay đổi 2026-12-30 (D-037)
+- **Chữ nhỏ được đọc lại phóng 2×:** nếu dòng chữ cao dưới 23 px thì máy đọc lại ở 2× (chỉ tốn thêm 1–2 giây khi gặp). Bật mặc định cho luồng quét; tắt bằng tùy chọn hồ sơ `small_text` = 0 trong file hồ sơ `data/profiles_local/*.json`. Ảnh nhỏ: trích yếu cần sửa 452 → 96 ký tự trên ảnh dựng; chưa đo trên camera thật.
+- **Khi thử trên máy kia, ghi lại:** trang chữ nhỏ (chụp xa) đọc có tốt lên không; ô nào sai; nếu máy tự phóng nhầm trên chữ lớn thì báo lại để chỉnh ngưỡng 23.
+- **Chưa áp dụng:** nắn ảnh nghiêng (đo thấy giảm 43% ký tự phải sửa trên ảnh dựng nhưng cần khung hình camera thật trước), `tessdata_best` (kém hơn, không dùng).
+- **Công cụ đo mới:** `python -m bench.keystrokes` (cần `testdata/ocr/thi|moi/eval`, không nằm trong git; dựng bằng `bench.ocr_web`). Số liệu đầy đủ: docs/BENCHMARK.md.
+
 ## 6. Giới hạn đã biết (đừng tin quá mức)
 - **Chữ viết tay:** chỉ cảnh báo và hiện ảnh cắt, không đọc (D-033). Cảnh báo có thể báo nhầm trên ảnh camera (một lần chụp Nghị định bị báo "có vẻ chữ tay" cho cả số lẫn ngày). Chưa chỉnh ngưỡng vì chưa có đủ ảnh in thật từ camera.
 - **Ngày** sai khoảng 3/22 và luôn "cần xem".
